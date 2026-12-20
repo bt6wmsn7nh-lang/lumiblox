@@ -1,0 +1,37 @@
+*{box-sizing:border-box}body{margin:0;background:#101014;color:#f5f5f5;font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif}
+a{color:#fff}.topbar{position:sticky;top:0;z-index:9;display:flex;align-items:center;gap:28px;padding:0 28px;height:64px;background:#18181c;border-bottom:1px solid #2a2a30}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:900;letter-spacing:2px}.brand img{width:38px;height:38px;border-radius:9px}
+.mainnav{display:flex;gap:24px}.mainnav a{color:#cfcfd6;text-decoration:none;font-weight:600;padding:22px 2px;border-bottom:3px solid transparent}
+.mainnav a.on{color:#fff;border-color:#7c5cff}.topright{margin-left:auto;display:flex;gap:12px;align-items:center}
+#search{background:#242428;border:0;border-radius:8px;color:#fff;padding:10px 14px;width:200px}
+.dlbtn,.bigbtn{background:#7c5cff;color:#fff;text-decoration:none;font-weight:800;padding:11px 20px;border-radius:8px;display:inline-block}
+main{max-width:1280px;margin:0 auto;padding:28px}
+.hero{position:relative;border-radius:18px;overflow:hidden;min-height:420px;display:flex;align-items:flex-end;padding:44px;background-size:cover}
+.hero .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.78),rgba(0,0,0,.15) 65%)}
+.hero .inner{position:relative;max-width:560px}.hero h1{font-size:56px;margin:6px 0}.hero p{color:#e6e6ee;font-size:18px}
+.kicker{letter-spacing:3px;font-weight:800;color:#cdbfff;font-size:12px}
+.herodots{display:flex;gap:8px;justify-content:center;padding:14px}.herodots button{width:34px;height:5px;border:0;border-radius:3px;background:#3a3a42;cursor:pointer}.herodots button.on{background:#fff}
+.cats{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 4px}.cats button{background:#242428;color:#ddd;border:0;padding:9px 16px;border-radius:20px;cursor:pointer;font-weight:700}.cats button.on{background:#fff;color:#111}
+.rowtitle{margin:34px 0 16px;font-size:24px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:20px}
+.card{text-decoration:none}.cover{aspect-ratio:3/4;border-radius:14px;position:relative;overflow:hidden;display:flex;align-items:flex-end;padding:16px;transition:transform .15s}
+.card:hover .cover{transform:translateY(-4px)}.cover .art{position:absolute;inset:0}
+.cover .name{position:relative;font-weight:900;font-size:21px;text-shadow:0 2px 12px #000}
+.meta{padding:10px 2px}.meta .cat{color:#9a9aa5;font-size:13px}.meta .price{font-weight:800;margin-top:4px}
+.free{background:#2e7d32;border-radius:5px;padding:2px 7px;font-size:12px}
+.pagetitle{font-size:42px}.sub{color:#c9c9d2;font-size:17px;line-height:1.55;max-width:720px}
+.detailhero{border-radius:18px;min-height:380px;display:flex;align-items:flex-end;padding:40px;position:relative;overflow:hidden}
+.detailgrid{display:grid;grid-template-columns:1fr 320px;gap:32px;margin-top:28px}
+.buybox{background:#1c1c21;border-radius:14px;padding:22px;height:fit-content}.buybox .bigbtn{display:block;text-align:center;margin:14px 0}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:34px 0}.steps div{background:#1c1c21;border-radius:14px;padding:22px}
+.steps b{background:#7c5cff;width:34px;height:34px;border-radius:50%;display:grid;place-items:center}
+details{background:#1c1c21;border-radius:12px;padding:18px 22px;margin:12px 0}summary{font-weight:800;cursor:pointer}
+.app-hero{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;padding:30px 0}
+.codewin{background:#1e1e2e;border-radius:14px;overflow:hidden;box-shadow:0 24px 60px #0008}
+.codebar{background:#262637;padding:12px 16px;display:flex;gap:8px;align-items:center;color:#aaa;font-size:13px}
+.codebar i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.codebar i:nth-child(2){background:#febc2e}.codebar i:nth-child(3){background:#28c840}
+.codewin pre{padding:22px;font-size:16px;line-height:1.8;color:#cdd6f4}.codewin b{color:#cba6f7}.codewin em{color:#89b4fa;font-style:normal}.codewin u{color:#fab387;text-decoration:none}.codewin s{color:#a6e3a1;text-decoration:none}.ln{color:#585b70}
+footer{border-top:1px solid #2a2a30;padding:36px 28px;text-align:center;color:#9a9aa5}footer img{width:44px}
+footer nav{display:flex;gap:20px;justify-content:center;margin:14px;flex-wrap:wrap}footer a{color:#cfcfd6}
+.empty{color:#9a9aa5}
+
+.hero .art,.detailhero .art{position:absolute;inset:0;width:100%;height:100%}

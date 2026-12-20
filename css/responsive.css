@@ -1,0 +1,6 @@
+@media(max-width:760px){.topbar{gap:14px;padding:0 14px}.mainnav{gap:13px;font-size:14px}#search{display:none}
+.brand span{display:none}main{padding:16px}.hero{min-height:340px;padding:24px}.hero h1{font-size:36px}
+.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}.detailgrid,.app-hero,.steps{grid-template-columns:1fr}
+.pagetitle{font-size:32px}}
+@media(max-width:760px){.mainnav a{padding:22px 0}.dlbtn{padding:9px 12px}.topbar{gap:10px}}
+@media(max-width:760px){.mainnav a[data-nav="support"],.mainnav a[data-nav="lumicode"]{display:none}}
