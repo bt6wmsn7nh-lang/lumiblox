@@ -1,0 +1,14 @@
+/* Lumiblox site catalog data. (c) Jeffery. All games free. */
+window.LUMIBLOX_GAMES = [
+ {id:"deadbound-rails",name:"Deadbound Rails",cat:"Adventure",tag:"Drive the train. Survive the night.",desc:"Throttle a haunted train through loot towns, burn coal, and fight zombies and wolves after dark. Reach 10,000m with your crew to win.",hue:28,hue2:350,art:"train",featured:true,players:"1-4 · cross-play"},
+ {id:"bloxnite",name:"Bloxnite",cat:"Battle Royale",tag:"Drop in. Be the last one standing.",desc:"Battle bus drop, loot tiers, building and a shrinking storm against 99 labelled BOTs. Earn Coins for every elimination and win.",hue:265,hue2:200,art:"bus",featured:true,players:"Solo vs 99 BOTs"},
+ {id:"turbo-rocket-cars",name:"Turbo Rocket Cars",cat:"Sports",tag:"Rocket cars. One giant ball.",desc:"Boost, flip and fly in car soccer. Kickoffs, boost pads, demolitions, overtime golden goal and goal explosions.",hue:200,hue2:150,art:"car",featured:true,players:"2v2 · cross-play"},
+ {id:"summit-legends-arena",name:"Summit Legends Arena",cat:"Battle Royale",tag:"Climb. Fight. Claim the summit.",desc:"A mountain arena battle royale with shrinking zone, abilities and loot at every altitude.",hue:190,hue2:260,art:"peak",players:"Solo vs BOTs"},
+ {id:"emberfall-online",name:"Emberfall Online",cat:"RPG",tag:"Gather, craft, explore.",desc:"A cozy-fiery online RPG: chop, mine, craft gear and battle slimes across ember fields.",hue:18,hue2:45,art:"ember",players:"Online world"},
+ {id:"breakout-zone",name:"Breakout Zone",cat:"Shooter",tag:"Loot it. Extract it. Keep it.",desc:"Extraction shooter runs: grab the best loot and reach the exit before the zone closes in.",hue:120,hue2:80,art:"zone",players:"Solo / co-op"},
+ {id:"astra-frontier",name:"Astra Frontier",cat:"RPG",tag:"Anime heroes among the stars.",desc:"Squad up, use hero abilities and take down frontier bosses in a bright anime RPG.",hue:310,hue2:230,art:"star",players:"Solo / co-op"},
+ {id:"driftbreath",name:"Driftbreath",cat:"Survival",tag:"Mind your oxygen.",desc:"Space survival: repair your pod, manage O2 and drift home through the wreck field.",hue:220,hue2:280,art:"pod",players:"Solo"},
+ {id:"blox",name:"Blox",cat:"Platform",tag:"1,079 games. One avatar.",desc:"The full Blox platform in your browser: games, avatar shop, creator, Studio and friends. Same account as Lumilox and Lumiblox.",hue:205,hue2:130,art:"block",players:"Online",link:"https://bt6wmsn7nh-lang.github.io/blox/"},
+ {id:"lumilox",name:"Lumilox",cat:"Platform",tag:"1,166 games under the moon.",desc:"Every Blox game plus Lumina and originals, with communities, forums, trading and the same login, Coins and avatar.",hue:255,hue2:320,art:"moon",players:"Online",link:"https://bt6wmsn7nh-lang.github.io/lumilox/"}
+];
+window.LUMIBLOX_DOWNLOAD = "https://drive.google.com/uc?id=1zJBCe5Fk0W-UaKSzE06ipGrGUQJcoqTN&export=download";
