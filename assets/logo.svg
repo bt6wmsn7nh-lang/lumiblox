@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Lumiblox logo">
+  <!-- Lumiblox logo v2 (2.5.29): original gold crescent cradling an isometric block. (c) Jeffery. -->
+  <defs>
+    <linearGradient id="lbBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1e2042"/><stop offset="1" stop-color="#090b1c"/>
+    </linearGradient>
+    <radialGradient id="lbGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#7c5cff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#7c5cff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lbGold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe29a"/><stop offset="1" stop-color="#f5aa36"/>
+    </linearGradient>
+    <linearGradient id="lbTop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8be9ff"/><stop offset="1" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="lbLeft" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="lbRight" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#6d28d9"/>
+    </linearGradient>
+    <mask id="lbMoon">
+      <circle cx="196" cy="218" r="128" fill="#fff"/>
+      <circle cx="258" cy="168" r="106" fill="#000"/>
+    </mask>
+    <clipPath id="lbTile"><rect x="16" y="16" width="480" height="480" rx="112"/></clipPath>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#lbBg)"/>
+  <g clip-path="url(#lbTile)">
+    <circle cx="470" cy="30" r="190" fill="url(#lbGlow)"/>
+    <circle cx="196" cy="218" r="128" fill="url(#lbGold)" mask="url(#lbMoon)"/>
+    <g stroke="#0a0c1e" stroke-width="7" stroke-linejoin="round">
+      <polygon points="300,196 412,261 300,326 188,261" fill="url(#lbTop)"/>
+      <polygon points="188,261 300,326 300,444 188,379" fill="url(#lbLeft)"/>
+      <polygon points="412,261 412,379 300,444 300,326" fill="url(#lbRight)"/>
+    </g>
+    <polygon points="432,88 438,110 460,116 438,122 432,144 426,122 404,116 426,110" fill="#fff"/>
+  </g>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="none" stroke="#9482ff" stroke-opacity="0.65" stroke-width="4"/>
+</svg>
