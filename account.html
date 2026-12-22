@@ -112,13 +112,17 @@
   <p class="acct-eyebrow">Security</p><h2>Security — email, password &amp; 2FA</h2>
   <p class="acct-note" id="security-status">Checking your security settings…</p>
   <div id="security-lock">
-   <p><b>🔒 Locked by 2FA.</b> Enter a current 6-digit authenticator code to open email, password and 2FA settings.</p>
-   <form id="form-unlock" class="acct-form"><label>Authenticator code<input id="f-unlock-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"></label>
-   <button class="bigbtn acct-submit" type="submit">Unlock security settings</button>
-   <p class="acct-msg" id="msg-unlock" role="status"></p></form>
-   <div id="unlock-email" hidden><p class="acct-note">Or prove it's you by email: we send a real sign-in link to your account email (sent by Firebase). Open it and you come back here unlocked.</p>
-   <button class="acct-ghost" id="btn-unlock-email" type="button">📧 Email me a sign-in link</button>
+   <p><b>🔒 Locked by 2FA.</b> Email is the first choice: we send a real sign-in link to your account email (sent by Firebase) — open it and you come back here unlocked.</p>
+   <div id="unlock-email" class="acct-method acct-method-first"><p><b>1 · 📧 Email (first choice)</b></p>
+   <p class="acct-note" id="unlock-email-note">A sign-in link is emailed to your account email automatically when this lock screen opens. Check your inbox (and spam), then open the link.</p>
+   <button class="bigbtn acct-submit" id="btn-unlock-email" type="button">📧 Email me a sign-in link</button>
    <p class="acct-msg" id="msg-unlock-email" role="status"></p></div>
+   <form id="form-unlock" class="acct-form acct-method"><p><b>2 · 🔐 Authenticator app</b></p><label>Authenticator code<input id="f-unlock-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"></label>
+   <button class="acct-ghost" type="submit">Unlock with authenticator code</button>
+   <p class="acct-msg" id="msg-unlock" role="status"></p></form>
+   <div id="unlock-sms" class="acct-method"><p><b>3 · 📱 SMS text</b></p>
+   <p class="acct-note">⏳ Pending a texting provider — no texts are sent yet.</p>
+   <button class="acct-ghost" type="button" disabled title="Needs an SMS provider">Text me a code (pending provider)</button></div>
   </div>
   <div id="security-body" hidden>
    <h3>Change email</h3>
@@ -141,14 +145,14 @@
    <div id="totp-manage"></div>
    <h3>2FA methods</h3>
    <p class="acct-note" id="twofa-status">Checking 2FA methods…</p>
-   <div class="acct-method"><b>🔐 Authenticator app</b><p class="acct-note">6-digit codes from an authenticator app. Set up / turn off below.</p></div>
-   <div class="acct-method"><b>📧 Email</b>
-    <p class="acct-note">Firebase emails a real sign-in link to your account email to unlock security settings. No code is shown on this page.</p>
-    <label class="acct-check"><input id="f-email2fa" type="checkbox"> Use email as a 2FA method</label>
+   <div class="acct-method acct-method-first"><b>1 · 📧 Email (first choice)</b>
+    <p class="acct-note">First choice: when security settings are locked, Firebase automatically emails a real sign-in link to your account email. Open it to unlock. No code is shown on this page.</p>
+    <label class="acct-check"><input id="f-email2fa" type="checkbox"> Use email as my first-choice 2FA method</label>
     <div class="acct-btnrow"><button class="acct-ghost" id="btn-email2fa-save" type="button">Save email 2FA</button>
     <button class="acct-ghost" id="btn-email2fa-test" type="button">Send me a test link</button></div>
     <p class="acct-msg" id="msg-email2fa" role="status"></p></div>
-   <div class="acct-method"><b>📱 SMS text</b>
+   <div class="acct-method"><b>2 · 🔐 Authenticator app</b><p class="acct-note">Second choice: 6-digit codes from an authenticator app. Set up / turn off below.</p></div>
+   <div class="acct-method"><b>3 · 📱 SMS text</b>
     <p class="acct-note">⏳ Pending a texting provider: sending real SMS needs a provider account (like Twilio) with keys and per-text cost — there is no free SMS sender yet, so SMS codes are <b>not</b> sent and never faked. Save your number now and it will be ready when a provider is connected.</p>
     <form id="form-sms2fa" class="acct-form">
      <label>Mobile number<input id="f-sms-phone" type="tel" autocomplete="tel" placeholder="+1 208 555 0123"></label>
