@@ -21,7 +21,7 @@
 <main>
 <section id="acct-signin" class="acct-wrap">
  <h1 class="pagetitle">Account</h1>
- <p class="sub">Sign in with your Blox account — the same login as Blox, Lumilox and the Lumiblox launcher. Your Coins, Plus, transactions and owned games live here.</p>
+ <p class="sub">Sign in with your Blox account — the same login as Blox, Lumilox and the Lumiblox launcher. Everything on your account is changeable here: profile, privacy, Plus, library, recovery, email, password and 2FA.</p>
  <form id="acct-form" class="acct-card" autocomplete="on">
   <label>Email<input id="acct-email" type="email" autocomplete="username" required placeholder="you@example.com"></label>
   <label>Password<input id="acct-pass" type="password" autocomplete="current-password" required placeholder="Your Blox password"></label>
@@ -50,15 +50,120 @@
   <div class="acct-card"><h2>Coins</h2><p class="acct-big" id="acct-coins">—</p>
    <p class="acct-note">Earn Coins by playing (+5 per coin, +10 per win). Coins are never bought with real money.</p></div>
   <div class="acct-card"><h2>Lumiblox Plus</h2><div id="acct-plus"></div>
-   <p class="acct-note">Manage Plus in the launcher: gear menu → Lumiblox Plus.</p></div>
+   <p class="acct-note">Manage Plus below, or in the launcher: gear menu → Lumiblox Plus.</p></div>
   <div class="acct-card"><h2>Friends</h2><p class="acct-big" id="acct-friends">—</p>
    <p class="acct-note">Friends sync across Blox, Lumilox and Lumiblox.</p></div>
  </div>
 
+ <div class="acct-card" id="edit-profile"><h2>Edit profile</h2>
+  <form id="form-profile" class="acct-form">
+   <label>Username / display name<input id="f-username" maxlength="16" autocomplete="nickname"></label>
+   <p class="acct-note" id="username-cooldown">Username changes are once every 2 weeks.</p>
+   <label>Bio<textarea id="f-bio" maxlength="140" rows="3" placeholder="Tell players about yourself"></textarea></label>
+   <div class="acct-colors">
+    <label>Head<input id="f-head" type="color"></label><label>Torso<input id="f-torso" type="color"></label>
+    <label>Arms<input id="f-arms" type="color"></label><label>Legs<input id="f-legs" type="color"></label>
+    <label>Profile background<input id="f-profile-bg" type="color"></label>
+   </div>
+   <div class="acct-row2">
+    <label>Blox theme<select id="f-theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+    <label>Plus theme<select id="f-plus-theme"><option>violet</option><option>gold</option><option>ocean</option><option>rose</option><option>mint</option></select></label>
+    <label>Profile colour<input id="f-profile-hue" type="range" min="0" max="359"></label>
+   </div>
+   <button class="bigbtn acct-submit" type="submit">Save profile</button><p class="acct-msg" id="msg-profile" role="status"></p>
+  </form></div>
+
+ <div class="acct-card" id="privacy"><h2>Privacy &amp; friends</h2>
+  <form id="form-privacy" class="acct-form">
+   <label>Who can message me<select id="f-msg-from"><option value="everyone">Everyone</option><option value="friends">Friends only</option><option value="nobody">Nobody</option></select></label>
+   <label>Who can send friend requests<select id="f-friend-req"><option value="everyone">Everyone</option><option value="nobody">Nobody</option></select></label>
+   <label class="acct-check"><input id="f-notif-friends" type="checkbox"> Friend request notifications</label>
+   <label class="acct-check"><input id="f-notif-trades" type="checkbox"> Trade offer notifications</label>
+   <label class="acct-check"><input id="f-notif-daily" type="checkbox"> Daily reward notifications</label>
+   <button class="bigbtn acct-submit" type="submit">Save privacy</button><p class="acct-msg" id="msg-privacy" role="status"></p>
+  </form></div>
+
+ <div class="acct-card" id="plus-manage"><h2>Manage Lumiblox Plus</h2><div id="plus-actions"></div>
+  <p class="acct-note">1,000 Coins/month, +100 Coins monthly grant, 25% off launcher games. The owner pays for Plus too.</p>
+  <p class="acct-msg" id="msg-plus" role="status"></p></div>
+
  <div class="acct-card"><h2>Library — owned launcher games</h2><div id="acct-library"></div>
-  <p class="acct-note">Owned games stay yours even if you undownload them. Free games download inside the launcher.</p></div>
+  <p class="acct-note">Remove takes a game out of your owned library list. It does not refund Coins. Free games download inside the launcher.</p>
+  <p class="acct-msg" id="msg-library" role="status"></p></div>
 
  <div class="acct-card"><h2>Transactions</h2><div id="acct-tx"></div></div>
+
+ <div class="acct-card" id="recovery"><h2>Recovery details</h2>
+  <form id="form-recovery" class="acct-form">
+   <div class="acct-row2"><label>First name<input id="f-first" maxlength="60" autocomplete="given-name"></label>
+   <label>Last name<input id="f-last" maxlength="60" autocomplete="family-name"></label></div>
+   <label>Recovery email<input id="f-recovery-email" type="email" autocomplete="email"></label>
+   <label>Security question<input id="f-sec-q" maxlength="140"></label>
+   <label>Security answer<input id="f-sec-a" type="password" autocomplete="off" placeholder="Leave blank to keep the saved answer"></label>
+   <button class="bigbtn acct-submit" type="submit">Save recovery details</button>
+   <p class="acct-note">Your answer is stored scrambled (hashed) and can never be read back.</p>
+   <p class="acct-msg" id="msg-recovery" role="status"></p>
+  </form></div>
+
+ <div class="acct-card acct-secure" id="security">
+  <h2>Security — email, password &amp; 2FA</h2>
+  <p class="acct-note" id="security-status">Checking your security settings…</p>
+  <div id="security-lock">
+   <p><b>🔒 Locked by 2FA.</b> Enter a current 6-digit authenticator code to open email, password and 2FA settings.</p>
+   <form id="form-unlock" class="acct-form"><label>Authenticator code<input id="f-unlock-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"></label>
+   <button class="bigbtn acct-submit" type="submit">Unlock security settings</button>
+   <p class="acct-msg" id="msg-unlock" role="status"></p></form>
+  </div>
+  <div id="security-body" hidden>
+   <h3>Change email</h3>
+   <form id="form-email" class="acct-form">
+    <label>New email<input id="f-new-email" type="email" autocomplete="email"></label>
+    <label>Current password<input id="f-email-pass" type="password" autocomplete="current-password"></label>
+    <label class="totp-field">Authenticator code<input id="f-email-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+    <p class="acct-note" id="email-cooldown">Email changes are once every 3 months and need confirmation from the new address.</p>
+    <button class="bigbtn acct-submit" type="submit">Change email</button><p class="acct-msg" id="msg-email" role="status"></p>
+   </form>
+   <h3>Change password</h3>
+   <form id="form-password" class="acct-form">
+    <label>Current password<input id="f-cur-pass" type="password" autocomplete="current-password"></label>
+    <label>New password<input id="f-new-pass" type="password" autocomplete="new-password" minlength="6"></label>
+    <label>Repeat new password<input id="f-new-pass2" type="password" autocomplete="new-password" minlength="6"></label>
+    <label class="totp-field">Authenticator code<input id="f-pass-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+    <button class="bigbtn acct-submit" type="submit">Change password</button><p class="acct-msg" id="msg-password" role="status"></p>
+   </form>
+   <h3>Two-factor authentication (2FA)</h3>
+   <div id="totp-manage"></div>
+   <div id="totp-enroll" hidden>
+    <p class="acct-note">Add this key to your authenticator app, then enter the 6-digit code it shows. Keep the key private.</p>
+    <p><code id="totp-key"></code></p><p class="acct-note" id="totp-uri"></p>
+    <form id="form-totp-confirm" class="acct-form">
+     <label>Current password<input id="f-enroll-pass" type="password" autocomplete="current-password"></label>
+     <label>Authenticator code<input id="f-enroll-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+     <button class="bigbtn acct-submit" type="submit">Turn on 2FA</button></form>
+   </div>
+   <form id="form-totp-sensitive" class="acct-form">
+    <label>Current password<input id="f-totp-pass" type="password" autocomplete="current-password"></label>
+    <label class="totp-field">Current authenticator code<input id="f-totp-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+    <div class="acct-btnrow">
+     <button class="acct-ghost" id="btn-totp-disable" type="button">Turn off 2FA</button>
+     <button class="acct-ghost" id="btn-codes" type="button">Regenerate recovery codes</button>
+    </div>
+    <p class="acct-note" id="codes-status"></p>
+    <pre id="codes-list" hidden></pre>
+    <p class="acct-msg" id="msg-totp" role="status"></p>
+   </form>
+  </div>
+ </div>
+
+ <div class="acct-card acct-danger" id="danger"><h2>Danger zone — delete account</h2>
+  <p class="acct-note">This permanently deletes your sign-in account and account data. Coins, Plus, games and progress cannot be restored.</p>
+  <form id="form-delete" class="acct-form">
+   <label>Current password<input id="f-delete-pass" type="password" autocomplete="current-password"></label>
+   <label class="totp-field">Authenticator code<input id="f-delete-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+   <label>Type DELETE to confirm<input id="f-delete-confirm" autocomplete="off" placeholder="DELETE"></label>
+   <button class="acct-delete" type="submit">Delete my account forever</button>
+   <p class="acct-msg" id="msg-delete" role="status"></p>
+  </form></div>
 
  <p class="sub">Play on the web: <a href="https://bt6wmsn7nh-lang.github.io/blox/">Blox</a> ·
  <a href="https://bt6wmsn7nh-lang.github.io/lumilox/">Lumilox</a> · <a href="index.html#download">Download Lumiblox</a></p>
