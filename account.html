@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Lumiblox account page v2.5.51: organized sections + sticky section nav. (c) Jeffery. -->
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lumiblox — Account</title>
@@ -31,7 +32,7 @@
 </section>
 
 <section id="acct-main" class="acct-wrap" hidden>
- <div class="acct-head acct-card">
+ <div class="acct-head acct-card" id="overview">
   <div class="acct-avatar" id="acct-avatar" aria-hidden="true"></div>
   <div class="acct-who">
    <h1 id="acct-name">Account</h1>
@@ -44,6 +45,9 @@
   </div>
  </div>
  <p class="acct-err" id="acct-err2" role="alert" hidden></p>
+ <nav class="acct-nav" aria-label="Account sections">
+  <a href="#overview">Overview</a><a href="#edit-profile">Profile</a><a href="#privacy">Privacy</a><a href="#plus-manage">Plus</a><a href="#library">Library</a><a href="#transactions">Transactions</a><a href="#recovery">Recovery</a><a href="#security">Security</a><a href="#danger">Danger</a>
+ </nav>
 
  <div class="acct-grid">
   <div class="acct-card"><h2>Coins</h2><p class="acct-big" id="acct-coins">—</p>
@@ -54,7 +58,9 @@
    <p class="acct-note">Friends sync across Blox, Lumilox and Lumiblox.</p></div>
  </div>
 
- <div class="acct-card" id="edit-profile"><h2>Edit profile</h2>
+ <h2 class="acct-group">Profile &amp; privacy</h2>
+ <div class="acct-cols">
+ <div class="acct-card" id="edit-profile"><p class="acct-eyebrow">Profile</p><h2>Edit profile</h2>
   <form id="form-profile" class="acct-form">
    <label>Username / display name<input id="f-username" maxlength="16" autocomplete="nickname"></label>
    <p class="acct-note" id="username-cooldown">Username changes are once every 2 weeks.</p>
@@ -72,7 +78,7 @@
    <button class="bigbtn acct-submit" type="submit">Save profile</button><p class="acct-msg" id="msg-profile" role="status"></p>
   </form></div>
 
- <div class="acct-card" id="privacy"><h2>Privacy &amp; friends</h2>
+ <div class="acct-card" id="privacy"><p class="acct-eyebrow">Privacy</p><h2>Privacy &amp; friends</h2>
   <form id="form-privacy" class="acct-form">
    <label>Who can message me<select id="f-msg-from"><option value="everyone">Everyone</option><option value="friends">Friends only</option><option value="nobody">Nobody</option></select></label>
    <label>Who can send friend requests<select id="f-friend-req"><option value="everyone">Everyone</option><option value="nobody">Nobody</option></select></label>
@@ -82,17 +88,23 @@
    <button class="bigbtn acct-submit" type="submit">Save privacy</button><p class="acct-msg" id="msg-privacy" role="status"></p>
   </form></div>
 
- <div class="acct-card" id="plus-manage"><h2>Manage Lumiblox Plus</h2><div id="plus-actions"></div>
+ </div>
+ <h2 class="acct-group">Plus &amp; library</h2>
+ <div class="acct-cols">
+ <div class="acct-card" id="plus-manage"><p class="acct-eyebrow">Plus</p><h2>Manage Lumiblox Plus</h2><div id="plus-actions"></div>
   <p class="acct-note">1,000 Coins/month, +100 Coins monthly grant, 25% off launcher games. The owner pays for Plus too.</p>
   <p class="acct-msg" id="msg-plus" role="status"></p></div>
 
- <div class="acct-card" id="library"><h2>Library — owned launcher games</h2><div id="acct-library"></div>
+ <div class="acct-card" id="library"><p class="acct-eyebrow">Library</p><h2>Library — owned launcher games</h2><div id="acct-library"></div>
   <p class="acct-note">Remove takes a game out of your owned library list. It does not refund Coins. Free games download inside the launcher.</p>
   <p class="acct-msg" id="msg-library" role="status"></p></div>
 
- <div class="acct-card" id="transactions"><h2>Transactions</h2><div id="acct-tx"></div></div>
+ </div>
+ <h2 class="acct-group">History &amp; recovery</h2>
+ <div class="acct-cols">
+ <div class="acct-card" id="transactions"><p class="acct-eyebrow">Transactions</p><h2>Transactions</h2><div id="acct-tx"></div></div>
 
- <div class="acct-card" id="recovery"><h2>Recovery details</h2>
+ <div class="acct-card" id="recovery"><p class="acct-eyebrow">Recovery</p><h2>Recovery details</h2>
   <form id="form-recovery" class="acct-form">
    <div class="acct-row2"><label>First name<input id="f-first" maxlength="60" autocomplete="given-name"></label>
    <label>Last name<input id="f-last" maxlength="60" autocomplete="family-name"></label></div>
@@ -104,8 +116,10 @@
    <p class="acct-msg" id="msg-recovery" role="status"></p>
   </form></div>
 
+ </div>
+ <h2 class="acct-group">Security</h2>
  <div class="acct-card acct-secure" id="security">
-  <h2>Security — email, password &amp; 2FA</h2>
+  <p class="acct-eyebrow">Security</p><h2>Security — email, password &amp; 2FA</h2>
   <p class="acct-note" id="security-status">Checking your security settings…</p>
   <div id="security-lock">
    <p><b>🔒 Locked by 2FA.</b> Enter a current 6-digit authenticator code to open email, password and 2FA settings.</p>
@@ -154,7 +168,7 @@
   </div>
  </div>
 
- <div class="acct-card acct-danger" id="danger"><h2>Danger zone — delete account</h2>
+ <div class="acct-card acct-danger" id="danger"><p class="acct-eyebrow acct-eyebrow-danger">Danger</p><h2>Danger zone — delete account</h2>
   <p class="acct-note">This permanently deletes your sign-in account and account data. Coins, Plus, games and progress cannot be restored.</p>
   <form id="form-delete" class="acct-form">
    <label>Current password<input id="f-delete-pass" type="password" autocomplete="current-password"></label>
