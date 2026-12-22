@@ -41,3 +41,23 @@
 .acct-owned{background:#2e7d32;border-radius:5px;padding:2px 8px;font-size:12px;font-weight:800}
 .acct-empty{color:#9a9aa5}
 @media(max-width:640px){.acct-who h1{font-size:28px}.topbar{gap:14px;padding:0 16px}.mainnav{gap:14px}}
+
+/* v2.5.50 editable account + 2FA gates */
+.acct-form{display:flex;flex-direction:column;gap:14px}
+.acct-form label{display:flex;flex-direction:column;gap:7px;font-weight:700;color:#cfcfd6}
+.acct-form input,.acct-form select,.acct-form textarea{background:#101014;border:1px solid #34343e;border-radius:10px;color:#fff;padding:12px 14px;font-size:16px;font-family:inherit}
+.acct-form input:focus,.acct-form select:focus,.acct-form textarea:focus{outline:2px solid #7c5cff;border-color:transparent}
+.acct-form input[type=color]{height:48px;padding:4px;width:100%}
+.acct-colors,.acct-row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.acct-check{flex-direction:row!important;align-items:center}
+.acct-check input{width:20px;height:20px}
+.acct-msg{color:#a6e3a1;font-weight:700;min-height:1.2em;margin:0}
+.acct-msg.bad{color:#ffb3c0}
+.acct-btnrow{display:flex;gap:10px;flex-wrap:wrap}
+.acct-remove{background:#3a1620;color:#ffb3c0;border:1px solid #7a2438;border-radius:8px;padding:8px 14px;font-weight:800;cursor:pointer}
+.acct-danger{border-color:#7a2438}
+.acct-delete{background:#b4233a;color:#fff;border:0;border-radius:10px;padding:14px;font-size:16px;font-weight:900;cursor:pointer}
+.acct-secure h3{margin:26px 0 12px}
+#security-lock{background:#241d3d;border:1px solid #7c5cff;border-radius:12px;padding:18px}
+#totp-key{font-size:19px;letter-spacing:2px;word-break:break-all;background:#101014;padding:10px 14px;border-radius:8px;display:inline-block}
+#codes-list{background:#101014;border:1px solid #34343e;border-radius:10px;padding:16px;font-size:18px;line-height:1.7;white-space:pre-wrap}
