@@ -101,3 +101,5 @@ button[disabled]{opacity:.5;cursor:not-allowed}
 
 .acct-method-first{border-color:#f5c518;box-shadow:0 0 0 1px #f5c518 inset}
 .acct-method-first .bigbtn{width:100%}
+
+.owner-icon{display:inline-flex;vertical-align:middle;white-space:nowrap}.owner-icon svg{height:1.15em;width:1.15em;display:block}

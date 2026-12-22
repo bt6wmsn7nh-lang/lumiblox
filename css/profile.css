@@ -46,3 +46,5 @@
 .plus-icon{display:inline-flex;align-items:center;gap:1px;vertical-align:middle}
 .plus-icon img{width:26px;height:26px}
 .plus-icon b{color:#ffd23f;font-size:22px;line-height:1}
+
+.owner-icon{display:inline-flex;vertical-align:middle;white-space:nowrap;flex:none}.owner-icon svg{height:1.15em;width:1.15em;display:block}
