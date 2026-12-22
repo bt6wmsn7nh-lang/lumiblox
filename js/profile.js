@@ -21,6 +21,11 @@ function plusIcon() {
   return '<span class="plus-icon" role="img" aria-label="Lumiblox Plus" title="Lumiblox Plus">' +
     '<img src="assets/logo.svg" alt=""><b>+</b></span>';
 }
+/* v2.5.54: owner tag is the Blox logo icon only (Jeffery) — no
+   visible words; tooltip/aria carry "Owner". */
+function ownerIcon() {
+  return '<span class="owner-icon" role="img" aria-label="Owner" title="Owner"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="rotate(12 12 12)"><rect x="3" y="3" width="18" height="18" rx="4" fill="#fff" stroke="#cfd6e4"/><rect x="8.5" y="8.5" width="7" height="7" rx="1.8" fill="#0a0f1e"/></g></svg></span>';
+}
 function avatarHtml(c) {
   c = c || {};
   return '<span class="lb-mini-avatar" aria-hidden="true">' +
@@ -92,6 +97,7 @@ function render() {
   var name = known && known.username ? known.username : "Account";
   var colors = known ? known.colors : null;
   var plus = !!(known && known.plus);
+  var owner = s.uid === OWNER_UID;
   var coins = known && typeof known.coins === "number" && isFinite(known.coins)
     ? Math.max(0, Math.min(999999999, Math.floor(known.coins))) : null;
   wrap.innerHTML =
@@ -99,11 +105,12 @@ function render() {
       'aria-haspopup="menu" aria-expanded="false" aria-label="Your profile menu">' +
       avatarHtml(colors) +
       '<span class="lb-profile-name">' + esc(name) + "</span>" +
+      (owner ? ownerIcon() : "") +
       (plus ? plusIcon() : "") +
       '<span class="lb-profile-caret" aria-hidden="true">▾</span></button>' +
     '<div class="lb-menu" id="lb-menu" role="menu" hidden>' +
       '<div class="lb-menu-head">' + avatarHtml(colors) +
-        '<div class="lb-menu-who"><b>' + esc(name) + (plus ? " " + plusIcon() : "") + "</b>" +
+        '<div class="lb-menu-who"><b>' + esc(name) + (owner ? " " + ownerIcon() : "") + (plus ? " " + plusIcon() : "") + "</b>" +
         "<small>" + esc(s.email || "") + "</small>" +
         (coins !== null ? '<small class="lb-menu-coins">' + coins + " Coins</small>" : "") +
         "</div></div>" +

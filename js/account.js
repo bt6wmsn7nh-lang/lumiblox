@@ -1,4 +1,4 @@
-/* Lumiblox account page (v2.5.53) — email-first 2FA, separate tab views,
+/* Lumiblox account page (v2.5.54) — owner Blox-logo tag, email-first 2FA, separate tab views,
    everything changeable, corrupt-number repair. (c) Jeffery.
    Same Firebase account as Blox / Lumilox / the launcher
    (project blox-b273c) over the public Firebase REST APIs.
@@ -103,6 +103,11 @@ function plusState(p, uid) {
 function plusIcon() {
   return '<span class="plus-icon" role="img" aria-label="Lumiblox Plus" title="Lumiblox Plus">' +
     '<img src="assets/logo.svg" alt=""><b>+</b></span>';
+}
+/* v2.5.54: owner tag is the Blox logo icon only (Jeffery) — no
+   visible words; tooltip/aria carry "Owner". */
+function ownerIcon() {
+  return '<span class="owner-icon" role="img" aria-label="Owner" title="Owner"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="rotate(12 12 12)"><rect x="3" y="3" width="18" height="18" rx="4" fill="#fff" stroke="#cfd6e4"/><rect x="8.5" y="8.5" width="7" height="7" rx="1.8" fill="#0a0f1e"/></g></svg></span>';
 }
 function color(v, def) { return /^#[0-9a-fA-F]{3,8}$/.test(String(v || "")) ? v : def; }
 var STATE50={profile:null,priv:null,privLoaded:false,recovery:null,idToken:"",securityUnlocked:false,pendingSecret:""};
@@ -258,9 +263,9 @@ function render(profile, email, uid) {
     '<i class="ar" style="background:' + color(c.arms, "#f5cd30") + '"></i>' +
     '<i class="ll" style="background:' + color(c.legs, "#a4bd47") + '"></i>' +
     '<i class="lr" style="background:' + color(c.legs, "#a4bd47") + '"></i>';
-  $("acct-name").innerHTML = esc(name) + (plus.active ? " " + plusIcon() : "");
+  $("acct-name").innerHTML = esc(name) + (uid === OWNER_UID ? " " + ownerIcon() : "") + (plus.active ? " " + plusIcon() : "");
   $("acct-email-show").textContent = email || "";
-  $("acct-badges").textContent = uid === OWNER_UID ? "Owner" : "";
+  $("acct-badges").innerHTML = ""; /* owner tag is the Blox logo beside the name (v2.5.54) */
   $("acct-coins").textContent = cleanCoins51(p.coins).toLocaleString("en-US") + " Coins";
   $("acct-friends").textContent = Array.isArray(p.friends) ? String(p.friends.length) : "0";
   var when = plus.renewsAt ? new Date(plus.renewsAt).toLocaleDateString() : "";
