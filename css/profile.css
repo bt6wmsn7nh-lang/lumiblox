@@ -1,0 +1,48 @@
+/* Lumiblox top-bar profile + menu. (c) Jeffery. */
+.lb-profile-wrap{position:relative;flex:none}
+.lb-profile-btn{display:flex;align-items:center;gap:9px;background:#242428;color:#fff;border:1px solid #34343e;border-radius:999px;padding:5px 13px 5px 6px;font:inherit;font-weight:800;cursor:pointer;max-width:230px}
+.lb-profile-btn:hover,.lb-profile-btn[aria-expanded="true"]{background:#2d2d35;border-color:#7c5cff}
+.lb-profile-btn:focus-visible,.lb-signin:focus-visible,.lb-menu a:focus-visible,.lb-menu button:focus-visible{outline:2px solid #7c5cff;outline-offset:2px}
+.lb-mini-avatar{width:32px;height:32px;flex:none;position:relative;border-radius:50%;background:#101014;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff33}
+.lb-mini-avatar i{position:absolute;display:block}
+.lb-mini-avatar .hd{left:9px;top:3px;width:14px;height:12px;border-radius:3px}
+.lb-mini-avatar .to{left:7px;top:16px;width:18px;height:11px;border-radius:2px}
+.lb-mini-avatar .al{left:2px;top:16px;width:5px;height:13px;border-radius:2px}
+.lb-mini-avatar .ar{right:2px;top:16px;width:5px;height:13px;border-radius:2px}
+.lb-mini-avatar .ll{left:9px;top:27px;width:6px;height:7px}
+.lb-mini-avatar .lr{right:9px;top:27px;width:6px;height:7px}
+.lb-profile-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-profile-btn .plus-icon img{width:19px;height:19px}
+.lb-profile-btn .plus-icon b{font-size:16px}
+.lb-profile-caret{color:#9a9aa5;font-size:12px;transition:transform .15s}
+.lb-profile-btn[aria-expanded="true"] .lb-profile-caret{transform:rotate(180deg)}
+.lb-signin{background:#242428;color:#fff;border:1px solid #34343e;text-decoration:none;font-weight:800;padding:10px 16px;border-radius:8px;white-space:nowrap}
+.lb-signin:hover{border-color:#7c5cff}
+.lb-menu{position:absolute;right:0;top:calc(100% + 10px);width:272px;background:#1e1e24;border:1px solid #34343e;border-radius:14px;box-shadow:0 18px 48px #000c;padding:8px;z-index:50}
+.lb-menu[hidden]{display:none}
+.lb-menu-head{display:flex;gap:12px;align-items:center;padding:10px 10px 12px;border-bottom:1px solid #2a2a30;margin-bottom:6px}
+.lb-menu-head .lb-mini-avatar{width:44px;height:44px}
+.lb-menu-head .lb-mini-avatar .hd{left:13px;top:4px;width:18px;height:16px}
+.lb-menu-head .lb-mini-avatar .to{left:10px;top:21px;width:24px;height:14px}
+.lb-menu-head .lb-mini-avatar .al{left:3px;top:21px;width:7px;height:17px}
+.lb-menu-head .lb-mini-avatar .ar{right:3px;top:21px;width:7px;height:17px}
+.lb-menu-head .lb-mini-avatar .ll{left:13px;top:35px;width:8px;height:9px}
+.lb-menu-head .lb-mini-avatar .lr{right:13px;top:35px;width:8px;height:9px}
+.lb-menu-who{min-width:0}
+.lb-menu-who b{display:flex;align-items:center;gap:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-menu-who .plus-icon img{width:19px;height:19px}
+.lb-menu-who .plus-icon b{font-size:16px}
+.lb-menu-who small{display:block;color:#9a9aa5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.lb-menu-coins{color:#ffd23f!important;font-weight:800}
+.lb-menu a,.lb-menu button{display:flex;align-items:center;gap:11px;width:100%;box-sizing:border-box;background:none;border:0;color:#f5f5f5;text-decoration:none;font:inherit;font-weight:700;text-align:left;padding:11px 10px;border-radius:9px;cursor:pointer}
+.lb-menu a:hover,.lb-menu button:hover{background:#2b2b34}
+.lb-menu .lb-menu-ico{width:22px;text-align:center;flex:none}
+.lb-menu hr{border:0;border-top:1px solid #2a2a30;margin:6px 4px}
+.lb-menu .lb-signout{color:#ffb3c0}
+@media(max-width:760px){.lb-profile-name{display:none}.lb-profile-btn{padding-right:9px;max-width:none}.lb-menu{width:min(272px,calc(100vw - 24px))}.lb-signin{padding:9px 11px}}
+.lb-menu-who b{white-space:nowrap}
+.lb-menu-who .plus-icon,.lb-profile-btn .plus-icon{flex:none}
+@media(max-width:760px){.topright{gap:7px}.dlbtn{padding:9px 10px;font-size:14px}.lb-profile-btn{gap:5px;padding:4px 8px 4px 4px}.lb-profile-caret{display:none}}
+.plus-icon{display:inline-flex;align-items:center;gap:1px;vertical-align:middle}
+.plus-icon img{width:26px;height:26px}
+.plus-icon b{color:#ffd23f;font-size:22px;line-height:1}
