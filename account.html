@@ -4,14 +4,13 @@
 <title>Lumiblox — Account</title>
 <meta name="description" content="Your Lumiblox account: profile, Coins, Lumiblox Plus, transactions and library. Same account as Blox and Lumilox.">
 <link rel="icon" href="assets/icon.png">
-<link rel="stylesheet" href="css/main.css"><link rel="stylesheet" href="css/responsive.css"><link rel="stylesheet" href="css/account.css">
+<link rel="stylesheet" href="css/main.css"><link rel="stylesheet" href="css/responsive.css"><link rel="stylesheet" href="css/profile.css"><link rel="stylesheet" href="css/account.css">
 </head><body>
 <header class="topbar">
  <a class="brand" href="index.html#store"><img src="assets/logo.svg" alt="Lumiblox logo"><span>LUMIBLOX</span></a>
  <nav class="mainnav">
   <a href="index.html#store">Store</a>
   <a href="index.html#library">Library</a>
-  <a href="account.html" class="on">Account</a>
   <a href="index.html#lumicode">Lumicode</a>
   <a href="index.html#support">Support</a>
  </nav>
@@ -87,11 +86,11 @@
   <p class="acct-note">1,000 Coins/month, +100 Coins monthly grant, 25% off launcher games. The owner pays for Plus too.</p>
   <p class="acct-msg" id="msg-plus" role="status"></p></div>
 
- <div class="acct-card"><h2>Library — owned launcher games</h2><div id="acct-library"></div>
+ <div class="acct-card" id="library"><h2>Library — owned launcher games</h2><div id="acct-library"></div>
   <p class="acct-note">Remove takes a game out of your owned library list. It does not refund Coins. Free games download inside the launcher.</p>
   <p class="acct-msg" id="msg-library" role="status"></p></div>
 
- <div class="acct-card"><h2>Transactions</h2><div id="acct-tx"></div></div>
+ <div class="acct-card" id="transactions"><h2>Transactions</h2><div id="acct-tx"></div></div>
 
  <div class="acct-card" id="recovery"><h2>Recovery details</h2>
   <form id="form-recovery" class="acct-form">
@@ -177,4 +176,5 @@
  <small>© Jeffery. Original games and art.</small>
 </footer>
 <script src="js/account.js"></script>
+<script src="js/profile.js"></script>
 </body></html>
