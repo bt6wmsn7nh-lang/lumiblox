@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Lumiblox account page v2.5.51: organized sections + sticky section nav. (c) Jeffery. -->
+<!-- Lumiblox account page v2.5.52: separate tab views + email/SMS 2FA options. (c) Jeffery. -->
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lumiblox — Account</title>
@@ -45,22 +45,20 @@
   </div>
  </div>
  <p class="acct-err" id="acct-err2" role="alert" hidden></p>
- <nav class="acct-nav" aria-label="Account sections">
-  <a href="#overview">Overview</a><a href="#edit-profile">Profile</a><a href="#privacy">Privacy</a><a href="#plus-manage">Plus</a><a href="#library">Library</a><a href="#transactions">Transactions</a><a href="#recovery">Recovery</a><a href="#security">Security</a><a href="#danger">Danger</a>
+ <nav class="acct-nav" aria-label="Account sections" role="tablist">
+  <a href="#overview" data-view="overview" role="tab">Overview</a><a href="#profile" data-view="profile" role="tab">Profile</a><a href="#privacy" data-view="privacy" role="tab">Privacy</a><a href="#plus" data-view="plus" role="tab">Plus</a><a href="#library" data-view="library" role="tab">Library</a><a href="#transactions" data-view="transactions" role="tab">Transactions</a><a href="#recovery" data-view="recovery" role="tab">Recovery</a><a href="#security" data-view="security" role="tab">Security</a><a href="#danger" data-view="danger" role="tab">Danger</a>
  </nav>
 
- <div class="acct-grid">
+ <div class="acct-view" data-view="overview"><div class="acct-grid">
   <div class="acct-card"><h2>Coins</h2><p class="acct-big" id="acct-coins">—</p>
    <p class="acct-note">Earn Coins by playing (+5 per coin, +10 per win). Coins are never bought with real money.</p></div>
   <div class="acct-card"><h2>Lumiblox Plus</h2><div id="acct-plus"></div>
    <p class="acct-note">Manage Plus below, or in the launcher: gear menu → Lumiblox Plus.</p></div>
   <div class="acct-card"><h2>Friends</h2><p class="acct-big" id="acct-friends">—</p>
    <p class="acct-note">Friends sync across Blox, Lumilox and Lumiblox.</p></div>
- </div>
+ </div></div>
 
- <h2 class="acct-group">Profile &amp; privacy</h2>
- <div class="acct-cols">
- <div class="acct-card" id="edit-profile"><p class="acct-eyebrow">Profile</p><h2>Edit profile</h2>
+ <div class="acct-view" data-view="profile" hidden> <div class="acct-card" id="edit-profile"><p class="acct-eyebrow">Profile</p><h2>Edit profile</h2>
   <form id="form-profile" class="acct-form">
    <label>Username / display name<input id="f-username" maxlength="16" autocomplete="nickname"></label>
    <p class="acct-note" id="username-cooldown">Username changes are once every 2 weeks.</p>
@@ -76,9 +74,9 @@
     <label>Profile colour<input id="f-profile-hue" type="range" min="0" max="359"></label>
    </div>
    <button class="bigbtn acct-submit" type="submit">Save profile</button><p class="acct-msg" id="msg-profile" role="status"></p>
-  </form></div>
+  </form></div></div>
 
- <div class="acct-card" id="privacy"><p class="acct-eyebrow">Privacy</p><h2>Privacy &amp; friends</h2>
+ <div class="acct-view" data-view="privacy" hidden> <div class="acct-card" id="privacy"><p class="acct-eyebrow">Privacy</p><h2>Privacy &amp; friends</h2>
   <form id="form-privacy" class="acct-form">
    <label>Who can message me<select id="f-msg-from"><option value="everyone">Everyone</option><option value="friends">Friends only</option><option value="nobody">Nobody</option></select></label>
    <label>Who can send friend requests<select id="f-friend-req"><option value="everyone">Everyone</option><option value="nobody">Nobody</option></select></label>
@@ -86,25 +84,19 @@
    <label class="acct-check"><input id="f-notif-trades" type="checkbox"> Trade offer notifications</label>
    <label class="acct-check"><input id="f-notif-daily" type="checkbox"> Daily reward notifications</label>
    <button class="bigbtn acct-submit" type="submit">Save privacy</button><p class="acct-msg" id="msg-privacy" role="status"></p>
-  </form></div>
+  </form></div></div>
 
- </div>
- <h2 class="acct-group">Plus &amp; library</h2>
- <div class="acct-cols">
- <div class="acct-card" id="plus-manage"><p class="acct-eyebrow">Plus</p><h2>Manage Lumiblox Plus</h2><div id="plus-actions"></div>
+ <div class="acct-view" data-view="plus" hidden> <div class="acct-card" id="plus-manage"><p class="acct-eyebrow">Plus</p><h2>Manage Lumiblox Plus</h2><div id="plus-actions"></div>
   <p class="acct-note">1,000 Coins/month, +100 Coins monthly grant, 25% off launcher games. The owner pays for Plus too.</p>
-  <p class="acct-msg" id="msg-plus" role="status"></p></div>
+  <p class="acct-msg" id="msg-plus" role="status"></p></div></div>
 
- <div class="acct-card" id="library"><p class="acct-eyebrow">Library</p><h2>Library — owned launcher games</h2><div id="acct-library"></div>
+ <div class="acct-view" data-view="library" hidden> <div class="acct-card" id="library"><p class="acct-eyebrow">Library</p><h2>Library — owned launcher games</h2><div id="acct-library"></div>
   <p class="acct-note">Remove takes a game out of your owned library list. It does not refund Coins. Free games download inside the launcher.</p>
-  <p class="acct-msg" id="msg-library" role="status"></p></div>
+  <p class="acct-msg" id="msg-library" role="status"></p></div></div>
 
- </div>
- <h2 class="acct-group">History &amp; recovery</h2>
- <div class="acct-cols">
- <div class="acct-card" id="transactions"><p class="acct-eyebrow">Transactions</p><h2>Transactions</h2><div id="acct-tx"></div></div>
+ <div class="acct-view" data-view="transactions" hidden> <div class="acct-card" id="transactions"><p class="acct-eyebrow">Transactions</p><h2>Transactions</h2><div id="acct-tx"></div></div></div>
 
- <div class="acct-card" id="recovery"><p class="acct-eyebrow">Recovery</p><h2>Recovery details</h2>
+ <div class="acct-view" data-view="recovery" hidden> <div class="acct-card" id="recovery"><p class="acct-eyebrow">Recovery</p><h2>Recovery details</h2>
   <form id="form-recovery" class="acct-form">
    <div class="acct-row2"><label>First name<input id="f-first" maxlength="60" autocomplete="given-name"></label>
    <label>Last name<input id="f-last" maxlength="60" autocomplete="family-name"></label></div>
@@ -114,11 +106,9 @@
    <button class="bigbtn acct-submit" type="submit">Save recovery details</button>
    <p class="acct-note">Your answer is stored scrambled (hashed) and can never be read back.</p>
    <p class="acct-msg" id="msg-recovery" role="status"></p>
-  </form></div>
+  </form></div></div>
 
- </div>
- <h2 class="acct-group">Security</h2>
- <div class="acct-card acct-secure" id="security">
+ <div class="acct-view" data-view="security" hidden> <div class="acct-card acct-secure" id="security">
   <p class="acct-eyebrow">Security</p><h2>Security — email, password &amp; 2FA</h2>
   <p class="acct-note" id="security-status">Checking your security settings…</p>
   <div id="security-lock">
@@ -126,6 +116,9 @@
    <form id="form-unlock" class="acct-form"><label>Authenticator code<input id="f-unlock-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"></label>
    <button class="bigbtn acct-submit" type="submit">Unlock security settings</button>
    <p class="acct-msg" id="msg-unlock" role="status"></p></form>
+   <div id="unlock-email" hidden><p class="acct-note">Or prove it's you by email: we send a real sign-in link to your account email (sent by Firebase). Open it and you come back here unlocked.</p>
+   <button class="acct-ghost" id="btn-unlock-email" type="button">📧 Email me a sign-in link</button>
+   <p class="acct-msg" id="msg-unlock-email" role="status"></p></div>
   </div>
   <div id="security-body" hidden>
    <h3>Change email</h3>
@@ -146,6 +139,22 @@
    </form>
    <h3>Two-factor authentication (2FA)</h3>
    <div id="totp-manage"></div>
+   <h3>2FA methods</h3>
+   <p class="acct-note" id="twofa-status">Checking 2FA methods…</p>
+   <div class="acct-method"><b>🔐 Authenticator app</b><p class="acct-note">6-digit codes from an authenticator app. Set up / turn off below.</p></div>
+   <div class="acct-method"><b>📧 Email</b>
+    <p class="acct-note">Firebase emails a real sign-in link to your account email to unlock security settings. No code is shown on this page.</p>
+    <label class="acct-check"><input id="f-email2fa" type="checkbox"> Use email as a 2FA method</label>
+    <div class="acct-btnrow"><button class="acct-ghost" id="btn-email2fa-save" type="button">Save email 2FA</button>
+    <button class="acct-ghost" id="btn-email2fa-test" type="button">Send me a test link</button></div>
+    <p class="acct-msg" id="msg-email2fa" role="status"></p></div>
+   <div class="acct-method"><b>📱 SMS text</b>
+    <p class="acct-note">⏳ Pending a texting provider: sending real SMS needs a provider account (like Twilio) with keys and per-text cost — there is no free SMS sender yet, so SMS codes are <b>not</b> sent and never faked. Save your number now and it will be ready when a provider is connected.</p>
+    <form id="form-sms2fa" class="acct-form">
+     <label>Mobile number<input id="f-sms-phone" type="tel" autocomplete="tel" placeholder="+1 208 555 0123"></label>
+     <div class="acct-btnrow"><button class="acct-ghost" type="submit">Save number</button>
+     <button class="acct-ghost" id="btn-sms-send" type="button" disabled title="Needs an SMS provider">Send SMS code (pending provider)</button></div>
+     <p class="acct-msg" id="msg-sms2fa" role="status"></p></form></div>
    <div id="totp-enroll" hidden>
     <p class="acct-note">Add this key to your authenticator app, then enter the 6-digit code it shows. Keep the key private.</p>
     <p><code id="totp-key"></code></p><p class="acct-note" id="totp-uri"></p>
@@ -166,9 +175,9 @@
     <p class="acct-msg" id="msg-totp" role="status"></p>
    </form>
   </div>
- </div>
+ </div></div>
 
- <div class="acct-card acct-danger" id="danger"><p class="acct-eyebrow acct-eyebrow-danger">Danger</p><h2>Danger zone — delete account</h2>
+ <div class="acct-view" data-view="danger" hidden> <div class="acct-card acct-danger" id="danger"><p class="acct-eyebrow acct-eyebrow-danger">Danger</p><h2>Danger zone — delete account</h2>
   <p class="acct-note">This permanently deletes your sign-in account and account data. Coins, Plus, games and progress cannot be restored.</p>
   <form id="form-delete" class="acct-form">
    <label>Current password<input id="f-delete-pass" type="password" autocomplete="current-password"></label>
@@ -176,7 +185,7 @@
    <label>Type DELETE to confirm<input id="f-delete-confirm" autocomplete="off" placeholder="DELETE"></label>
    <button class="acct-delete" type="submit">Delete my account forever</button>
    <p class="acct-msg" id="msg-delete" role="status"></p>
-  </form></div>
+  </form></div></div>
 
  <p class="sub">Play on the web: <a href="https://bt6wmsn7nh-lang.github.io/blox/">Blox</a> ·
  <a href="https://bt6wmsn7nh-lang.github.io/lumilox/">Lumilox</a> · <a href="index.html#download">Download Lumiblox</a></p>
