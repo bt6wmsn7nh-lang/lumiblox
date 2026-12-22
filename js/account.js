@@ -1,4 +1,4 @@
-/* Lumiblox account page (v2.5.52) — separate tab views, email/SMS 2FA options,
+/* Lumiblox account page (v2.5.53) — email-first 2FA, separate tab views,
    everything changeable, corrupt-number repair. (c) Jeffery.
    Same Firebase account as Blox / Lumilox / the launcher
    (project blox-b273c) over the public Firebase REST APIs.
@@ -157,6 +157,24 @@ function sendEmailLink52(){
   if(!r.ok)throw new Error("Email link could not be sent ("+((j.error&&j.error.message)||r.status)+"). The site domain may need adding to Firebase authorized domains.");
   return true;});});
 }
+/* v2.5.53 email-first: when the lock screen opens and email 2FA is
+   on, automatically email the sign-in link (once per lock episode,
+   2-minute resend cooldown so reloads cannot spam the inbox). */
+function maybeAutoSendEmail53(){
+ if(!email2faOn()||STATE50.securityUnlocked||STATE50.emailAutoSent53)return;
+ if(!session||!session.email)return;
+ var last=0;try{last=Number(localStorage.getItem("lumibloxEmail2faSent53")||0);}catch(e){}
+ if(Date.now()-last<120000){STATE50.emailAutoSent53=true;
+  msg("msg-unlock-email","📧 A sign-in link was already emailed to "+session.email+" — check your inbox (and spam), or resend below.");
+  $("btn-unlock-email").textContent="📧 Resend sign-in link";return;}
+ STATE50.emailAutoSent53=true;
+ msg("msg-unlock-email","📧 Sending a sign-in link to "+session.email+"…");
+ sendEmailLink52().then(function(){
+  try{localStorage.setItem("lumibloxEmail2faSent53",String(Date.now()));}catch(e){}
+  msg("msg-unlock-email","✅ Sign-in link emailed to "+session.email+" — open it to unlock. Check spam if you don't see it.");
+  $("btn-unlock-email").textContent="📧 Resend sign-in link";})
+ .catch(function(err){STATE50.emailAutoSent53=false;msg("msg-unlock-email",err.message,true);});
+}
 function handleEmailLinkReturn52(){
  var q=new URLSearchParams(location.search);
  if(q.get("mode")!=="signIn"||!q.get("oobCode"))return false;
@@ -186,6 +204,7 @@ function showView52(name){
  document.querySelectorAll(".acct-nav a").forEach(function(a){
   var on=a.getAttribute("data-view")===view;
   a.classList.toggle("active",on);a.setAttribute("aria-selected",on?"true":"false");});
+ if(view==="security")maybeAutoSendEmail53();
  return view;
 }
 function viewFromHash52(){return showView52(String(location.hash||"").replace(/^#/,""));}
@@ -379,15 +398,19 @@ function fillForms50(p,plus){
  /* Security gate: access to 2FA settings requires 2FA when enabled */
  var on=totpOn(),eon=email2faOn(),locked=any2faOn()&&!STATE50.securityUnlocked;
  $("security-status").textContent=!STATE50.privLoaded?"Couldn't load security settings — refresh before changing email, password or 2FA.":
-  any2faOn()?"✅ 2FA is ON ("+[on?"authenticator":null,eon?"email":null].filter(Boolean).join(" + ")+"). Email/password changes and 2FA settings require 2FA.":
-     "2FA is off. Turn on authenticator or email 2FA below to protect email, password and 2FA settings.";
+  any2faOn()?"✅ 2FA is ON ("+[eon?"email (first choice)":null,on?"authenticator":null].filter(Boolean).join(" + ")+"). Email/password changes and 2FA settings require 2FA.":
+     "2FA is off. Turn on email 2FA below (first choice) to protect email, password and 2FA settings.";
  $("security-lock").hidden=!locked;
  $("security-body").hidden=locked;
  $("form-unlock").hidden=!on;
- $("unlock-email").hidden=!eon;
+ $("unlock-email").hidden=false;
+ $("btn-unlock-email").disabled=!eon;
+ if(!eon)$("unlock-email-note").textContent="Email 2FA is off. Unlock with your authenticator code below, then turn on \u201cUse email as my first-choice 2FA method\u201d and email becomes the first choice.";
+ else if(session&&session.email)$("unlock-email-note").textContent="A sign-in link is emailed to "+session.email+" automatically when this lock screen opens. Check your inbox (and spam), then open the link.";
+ if(locked&&location.hash==="#security")maybeAutoSendEmail53();
  $("f-email2fa").checked=eon;
  setVal("f-sms-phone",smsPhone52());
- $("twofa-status").textContent="Authenticator: "+(on?"ON":"off")+" · Email: "+(eon?"ON":"off")+
+ $("twofa-status").textContent="Email (first choice): "+(eon?"ON":"off")+" · Authenticator: "+(on?"ON":"off")+
   " · SMS: "+(smsPhone52()?"number saved, pending a texting provider":"not set up (pending a texting provider)");
  document.querySelectorAll(".totp-field").forEach(function(e){e.hidden=!on;});
  $("totp-manage").innerHTML=on?'<p class="acct-plus-on">✅ 2FA is ON</p>':
@@ -565,8 +588,12 @@ $("form-delete").addEventListener("submit",function(e){e.preventDefault();
  .catch(function(err){$("f-delete-pass").value="";msg("msg-delete",err.message,true);});});
 
 $("btn-unlock-email").addEventListener("click",function(){
+ if(!email2faOn()){msg("msg-unlock-email","Email 2FA is off — unlock with your authenticator code, then turn email 2FA on.",true);return;}
  msg("msg-unlock-email","Sending…");
- sendEmailLink52().then(function(){msg("msg-unlock-email","✅ Link sent to "+session.email+" — open it to unlock.");})
+ sendEmailLink52().then(function(){STATE50.emailAutoSent53=true;
+  try{localStorage.setItem("lumibloxEmail2faSent53",String(Date.now()));}catch(e){}
+  $("btn-unlock-email").textContent="📧 Resend sign-in link";
+  msg("msg-unlock-email","✅ Link sent to "+session.email+" — open it to unlock.");})
  .catch(function(err){msg("msg-unlock-email",err.message,true);});});
 $("btn-email2fa-test").addEventListener("click",function(){
  msg("msg-email2fa","Sending…");
@@ -575,7 +602,7 @@ $("btn-email2fa-test").addEventListener("click",function(){
 $("btn-email2fa-save").addEventListener("click",function(){
  var want=$("f-email2fa").checked;
  patchDoc("accountPrivate98",{email2faEnabled:want,username:(STATE50.profile||{}).username||""})
- .then(reload50).then(function(){msg("msg-email2fa",want?"✅ Email 2FA is ON — security settings will ask for an email link.":"Email 2FA is off.");})
+ .then(reload50).then(function(){msg("msg-email2fa",want?"✅ Email 2FA is ON as your first choice — locked security settings will email you a sign-in link automatically.":"Email 2FA is off.");})
  .catch(function(err){msg("msg-email2fa","Could not save email 2FA: "+err.message,true);});});
 $("form-sms2fa").addEventListener("submit",function(e){e.preventDefault();
  var phone=$("f-sms-phone").value.trim();
@@ -592,5 +619,5 @@ else if (session && session.refreshToken) {
 }
 /* Test hook for the screenshot harness (renders given profile data). */
 window.__lumibloxAccountTest = { render: render, decDoc: decDoc, plusState: plusState, enc:enc, totpCode:totpCode, verifyTotp:verifyTotp, state:STATE50, setSession:function(x){session=x;},
- showView:showView52, sendEmailLink:sendEmailLink52, email2faOn:email2faOn, cleanCoins:cleanCoins51, cleanPlus:cleanPlus51, cleanSpendLog:cleanSpendLog51, plusChange:plusChange50, patchDoc:patchDoc };
+ showView:showView52, sendEmailLink:sendEmailLink52, maybeAutoSendEmail:maybeAutoSendEmail53, email2faOn:email2faOn, cleanCoins:cleanCoins51, cleanPlus:cleanPlus51, cleanSpendLog:cleanSpendLog51, plusChange:plusChange50, patchDoc:patchDoc };
 })();
