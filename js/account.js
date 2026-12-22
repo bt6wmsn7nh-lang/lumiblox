@@ -1,5 +1,5 @@
-/* Lumiblox account page (v2.5.51) — everything changeable, organized
-   sections, corrupt-number repair. (c) Jeffery.
+/* Lumiblox account page (v2.5.52) — separate tab views, email/SMS 2FA options,
+   everything changeable, corrupt-number repair. (c) Jeffery.
    Same Firebase account as Blox / Lumilox / the launcher
    (project blox-b273c) over the public Firebase REST APIs.
    The password is sent once to the sign-in service, cleared from
@@ -134,6 +134,62 @@ function patchDoc(coll,fields){
 function deleteDoc(coll){return fetch(docUrl(coll),{method:"DELETE",headers:{Authorization:"Bearer "+STATE50.idToken}}).then(function(r){if(!r.ok&&r.status!==404)throw new Error("delete "+r.status);});}
 function addMonths(ts,n){var d=new Date(ts),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);var last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return d.getTime();}
 function totpOn(){return !!(STATE50.priv&&STATE50.priv.totpEnabled&&STATE50.priv.totpSecret);}
+function email2faOn(){return !!(STATE50.priv&&STATE50.priv.email2faEnabled);}
+function smsPhone52(){return String((STATE50.priv&&STATE50.priv.smsPhone)||"");}
+function any2faOn(){return totpOn()||email2faOn();}
+function requireSecondFactor52(code){
+ if(!STATE50.privLoaded)return Promise.reject(new Error("Security settings have not loaded yet — refresh and try again."));
+ if(totpOn())return requireTotp(code);
+ if(email2faOn()&&!STATE50.securityUnlocked)return Promise.reject(new Error("Unlock security settings with the email link first — this change requires 2FA."));
+ return Promise.resolve(true);
+}
+/* Email 2FA: Firebase itself emails a sign-in link (sendOobCode
+   EMAIL_SIGNIN) — a real email from the auth service, no code is
+   invented or shown here. Opening the link returns with oobCode;
+   signInWithEmailLink proves control of the inbox. */
+function sendEmailLink52(){
+ if(!session||!session.email)return Promise.reject(new Error("Sign in first."));
+ try{localStorage.setItem("lumibloxEmail2fa52",session.email);}catch(e){}
+ var cont=location.origin+location.pathname+"#security";
+ return fetch("https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key="+API_KEY,{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({requestType:"EMAIL_SIGNIN",email:session.email,continueUrl:cont,canHandleCodeInApp:true})})
+ .then(function(r){return r.json().catch(function(){return{};}).then(function(j){
+  if(!r.ok)throw new Error("Email link could not be sent ("+((j.error&&j.error.message)||r.status)+"). The site domain may need adding to Firebase authorized domains.");
+  return true;});});
+}
+function handleEmailLinkReturn52(){
+ var q=new URLSearchParams(location.search);
+ if(q.get("mode")!=="signIn"||!q.get("oobCode"))return false;
+ var email="";try{email=localStorage.getItem("lumibloxEmail2fa52")||(session&&session.email)||"";}catch(e){}
+ if(!email)return false;
+ fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithEmailLink?key="+API_KEY,{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({email:email,oobCode:q.get("oobCode")})})
+ .then(function(r){return r.json().then(function(j){if(!r.ok||!j.idToken)throw new Error("link failed");return j;});})
+ .then(function(j){
+  if(session&&j.localId!==session.uid)throw new Error("That link was for a different account.");
+  saveSession({uid:j.localId,email:j.email||email,refreshToken:j.refreshToken});
+  STATE50.securityUnlocked=true;
+  try{history.replaceState(null,"",location.pathname+"#security");}catch(e){}
+  return loadAccount(j.idToken).then(function(){showView52("security");
+   msg("msg-unlock-email","✅ Email verified — security settings unlocked.");});
+ }).catch(function(){showErr("acct-err","That email sign-in link did not work — it may have expired. Sign in and send a new one.");});
+ return true;
+}
+/* v2.5.52 tab views: one account section at a time. */
+var VIEW_ALIAS52={"":"overview",overview:"overview",profile:"profile","edit-profile":"profile",
+ privacy:"privacy",plus:"plus","plus-manage":"plus",library:"library",transactions:"transactions",
+ recovery:"recovery",security:"security",danger:"danger"};
+function showView52(name){
+ var view=VIEW_ALIAS52[name]||"overview";
+ document.querySelectorAll(".acct-view").forEach(function(el){
+  el.hidden=el.getAttribute("data-view")!==view;});
+ document.querySelectorAll(".acct-nav a").forEach(function(a){
+  var on=a.getAttribute("data-view")===view;
+  a.classList.toggle("active",on);a.setAttribute("aria-selected",on?"true":"false");});
+ return view;
+}
+function viewFromHash52(){return showView52(String(location.hash||"").replace(/^#/,""));}
+window.addEventListener("hashchange",viewFromHash52);
 var B32="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 function b32enc(bytes){var out="",bits=0,val=0;for(var i=0;i<bytes.length;i++){val=(val<<8)|bytes[i];bits+=8;while(bits>=5){out+=B32[(val>>>(bits-5))&31];bits-=5;}}if(bits>0)out+=B32[(val<<(5-bits))&31];return out;}
 function b32dec(secret){var clean=String(secret||"").toUpperCase().replace(/[\s\-=]/g,""),out=[],bits=0,val=0;
@@ -214,7 +270,7 @@ function render(profile, email, uid) {
         '<span class="acct-price">-' + esc(t.price.toLocaleString("en-US")) + " Coins</span></div>";
     }).join("")
     : '<p class="acct-empty">No transactions yet — buying a launcher game or Lumiblox Plus will show up here.</p>';
-  fillForms50(p,plus); $("acct-signin").hidden = true;
+  fillForms50(p,plus); viewFromHash52(); $("acct-signin").hidden = true;
   $("acct-main").hidden = false;
 }
 function showSignIn() { $("acct-main").hidden = true; $("acct-signin").hidden = false; }
@@ -321,12 +377,18 @@ function fillForms50(p,plus){
  if(can)can.onclick=function(){if(confirm("Cancel Lumiblox Plus? It stays active until the month ends."))plusChange50("cancel");};
  if(re)re.onclick=function(){plusChange50("restart");};
  /* Security gate: access to 2FA settings requires 2FA when enabled */
- var on=totpOn();
+ var on=totpOn(),eon=email2faOn(),locked=any2faOn()&&!STATE50.securityUnlocked;
  $("security-status").textContent=!STATE50.privLoaded?"Couldn't load security settings — refresh before changing email, password or 2FA.":
-  on?"✅ 2FA is ON. Email/password changes and 2FA settings require a current authenticator code.":
-     "2FA is off. Turn it on below to protect email, password and 2FA settings with an authenticator code.";
- $("security-lock").hidden=!(on&&!STATE50.securityUnlocked);
- $("security-body").hidden=!!(on&&!STATE50.securityUnlocked);
+  any2faOn()?"✅ 2FA is ON ("+[on?"authenticator":null,eon?"email":null].filter(Boolean).join(" + ")+"). Email/password changes and 2FA settings require 2FA.":
+     "2FA is off. Turn on authenticator or email 2FA below to protect email, password and 2FA settings.";
+ $("security-lock").hidden=!locked;
+ $("security-body").hidden=locked;
+ $("form-unlock").hidden=!on;
+ $("unlock-email").hidden=!eon;
+ $("f-email2fa").checked=eon;
+ setVal("f-sms-phone",smsPhone52());
+ $("twofa-status").textContent="Authenticator: "+(on?"ON":"off")+" · Email: "+(eon?"ON":"off")+
+  " · SMS: "+(smsPhone52()?"number saved, pending a texting provider":"not set up (pending a texting provider)");
  document.querySelectorAll(".totp-field").forEach(function(e){e.hidden=!on;});
  $("totp-manage").innerHTML=on?'<p class="acct-plus-on">✅ 2FA is ON</p>':
   '<p class="acct-plus-off">2FA is off</p><button class="bigbtn acct-submit" id="btn-totp-start" type="button">Set up 2FA</button>';
@@ -425,7 +487,7 @@ $("form-email").addEventListener("submit",function(e){e.preventDefault();
  if(until&&until>Date.now()){msg("msg-email","Email changes are once every 3 months — next change "+new Date(until).toLocaleDateString()+".",true);return;}
  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(newEmail)){msg("msg-email","That new email doesn't look right.",true);return;}
  msg("msg-email","Verifying it's you…");
- requireTotp(code).then(function(){return reauth(pass);}).then(function(){
+ requireSecondFactor52(code).then(function(){return reauth(pass);}).then(function(){
   return fetch("https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key="+API_KEY,{method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify({requestType:"VERIFY_AND_CHANGE_EMAIL",idToken:STATE50.idToken,newEmail:newEmail})});
  }).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(authError((j.error&&j.error.message)||"Email change failed."));});})
@@ -438,7 +500,7 @@ $("form-password").addEventListener("submit",function(e){e.preventDefault();
  if(nw.length<6){msg("msg-password","New password needs at least 6 characters.",true);return;}
  if(nw!==nw2){msg("msg-password","New passwords don't match.",true);return;}
  msg("msg-password","Verifying it's you…");
- requireTotp(code).then(function(){return reauth(cur);}).then(function(){
+ requireSecondFactor52(code).then(function(){return reauth(cur);}).then(function(){
   return fetch("https://identitytoolkit.googleapis.com/v1/accounts:update?key="+API_KEY,{method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify({idToken:STATE50.idToken,password:nw,returnSecureToken:true})});
  }).then(function(r){return r.json().then(function(j){if(!r.ok||!j.idToken)throw new Error(authError((j.error&&j.error.message)||"Password change failed."));
@@ -490,7 +552,7 @@ $("form-delete").addEventListener("submit",function(e){e.preventDefault();
  if($("f-delete-confirm").value.trim()!=="DELETE"){msg("msg-delete","Type DELETE to confirm.",true);return;}
  if(!confirm("Delete your account forever? This cannot be undone."))return;
  msg("msg-delete","Verifying it's you…");
- requireTotp(code).then(function(){return reauth(pass);})
+ requireSecondFactor52(code).then(function(){return reauth(pass);})
  .then(function(){return Promise.all([
    patchDoc("profiles",{deactivated:true}).catch(function(){}),
    deleteDoc("accountPrivate98").catch(function(){}),
@@ -502,11 +564,33 @@ $("form-delete").addEventListener("submit",function(e){e.preventDefault();
  .then(function(){saveSession(null);showSignIn();showErr("acct-err","Your account has been deleted.");})
  .catch(function(err){$("f-delete-pass").value="";msg("msg-delete",err.message,true);});});
 
+$("btn-unlock-email").addEventListener("click",function(){
+ msg("msg-unlock-email","Sending…");
+ sendEmailLink52().then(function(){msg("msg-unlock-email","✅ Link sent to "+session.email+" — open it to unlock.");})
+ .catch(function(err){msg("msg-unlock-email",err.message,true);});});
+$("btn-email2fa-test").addEventListener("click",function(){
+ msg("msg-email2fa","Sending…");
+ sendEmailLink52().then(function(){msg("msg-email2fa","✅ Test link sent to "+session.email+".");})
+ .catch(function(err){msg("msg-email2fa",err.message,true);});});
+$("btn-email2fa-save").addEventListener("click",function(){
+ var want=$("f-email2fa").checked;
+ patchDoc("accountPrivate98",{email2faEnabled:want,username:(STATE50.profile||{}).username||""})
+ .then(reload50).then(function(){msg("msg-email2fa",want?"✅ Email 2FA is ON — security settings will ask for an email link.":"Email 2FA is off.");})
+ .catch(function(err){msg("msg-email2fa","Could not save email 2FA: "+err.message,true);});});
+$("form-sms2fa").addEventListener("submit",function(e){e.preventDefault();
+ var phone=$("f-sms-phone").value.trim();
+ if(phone&&!/^\+?[0-9][0-9 \-()]{6,19}$/.test(phone)){msg("msg-sms2fa","That number doesn't look right — include country code, like +1 208 555 0123.",true);return;}
+ patchDoc("accountPrivate98",{smsPhone:phone,sms2faEnabled:false,username:(STATE50.profile||{}).username||""})
+ .then(reload50).then(function(){msg("msg-sms2fa",phone?"✅ Number saved. SMS codes stay pending until a texting provider is connected — no texts are sent yet.":"Number removed.");})
+ .catch(function(err){msg("msg-sms2fa","Could not save number: "+err.message,true);});});
+
 /* Returning visit: refresh the saved session, else show sign-in. */
-if (session && session.refreshToken) {
+viewFromHash52();
+if (handleEmailLinkReturn52()) { /* email 2FA link return handles sign-in */ }
+else if (session && session.refreshToken) {
   refreshSession().then(loadAccount).catch(function () { saveSession(null); showSignIn(); });
 }
 /* Test hook for the screenshot harness (renders given profile data). */
 window.__lumibloxAccountTest = { render: render, decDoc: decDoc, plusState: plusState, enc:enc, totpCode:totpCode, verifyTotp:verifyTotp, state:STATE50, setSession:function(x){session=x;},
- cleanCoins:cleanCoins51, cleanPlus:cleanPlus51, cleanSpendLog:cleanSpendLog51, plusChange:plusChange50, patchDoc:patchDoc };
+ showView:showView52, sendEmailLink:sendEmailLink52, email2faOn:email2faOn, cleanCoins:cleanCoins51, cleanPlus:cleanPlus51, cleanSpendLog:cleanSpendLog51, plusChange:plusChange50, patchDoc:patchDoc };
 })();
