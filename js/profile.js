@@ -92,7 +92,8 @@ function render() {
   var name = known && known.username ? known.username : "Account";
   var colors = known ? known.colors : null;
   var plus = !!(known && known.plus);
-  var coins = known && typeof known.coins === "number" ? known.coins : null;
+  var coins = known && typeof known.coins === "number" && isFinite(known.coins)
+    ? Math.max(0, Math.min(999999999, Math.floor(known.coins))) : null;
   wrap.innerHTML =
     '<button class="lb-profile-btn" id="lb-profile-btn" type="button" ' +
       'aria-haspopup="menu" aria-expanded="false" aria-label="Your profile menu">' +
@@ -168,7 +169,8 @@ function refreshProfile() {
       username: typeof p.username === "string" && p.username ? p.username : "Blox player",
       colors: (p.colors && typeof p.colors === "object") ? p.colors : null,
       plus: plusActive(p, s.uid),
-      coins: typeof p.coins === "number" ? Math.floor(p.coins) : 0
+      coins: typeof p.coins === "number" && isFinite(p.coins)
+        ? Math.max(0, Math.min(999999999, Math.floor(p.coins))) : 0
     });
     var wasOpen = !(document.getElementById("lb-menu") || { hidden: true }).hidden;
     render();

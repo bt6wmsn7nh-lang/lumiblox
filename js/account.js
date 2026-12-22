@@ -1,4 +1,5 @@
-/* Lumiblox account page (v2.5.50) — everything changeable. (c) Jeffery.
+/* Lumiblox account page (v2.5.51) — everything changeable, organized
+   sections, corrupt-number repair. (c) Jeffery.
    Same Firebase account as Blox / Lumilox / the launcher
    (project blox-b273c) over the public Firebase REST APIs.
    The password is sent once to the sign-in service, cleared from
@@ -45,16 +46,59 @@ function dec(v) {
 function decDoc(doc) { var o = {}, f = (doc && doc.fields) || {};
   for (var k in f) o[k] = dec(f[k]); return o; }
 
+
+/* v2.5.51 corrupt-number repair: a profile field can come back as a
+   huge float (e.g. coins 6.501458707140651e+37). Number.isInteger()
+   is true for it and String() gives e-notation, which Firestore
+   rejects as an int64 ("Invalid value integer_value ...e+37").
+   Every encoder clamps integers to the JS safe range and never
+   emits e-notation; coins/Plus/spendLog are rebuilt clean on
+   read/write instead of copying the raw stored map back. */
+var SAFE_INT51 = 9007199254740991; /* Number.MAX_SAFE_INTEGER */
+var PLUS_THEMES51 = ["violet", "gold", "ocean", "rose", "mint"];
+function safeInt51(v) { var n = Number(v); if (!isFinite(n)) return null;
+  n = Math.trunc(n); return Math.max(-SAFE_INT51, Math.min(SAFE_INT51, n)); }
+function cleanCoins51(v) { var n = Number(v); if (!isFinite(n)) return 0;
+  return Math.max(0, Math.min(999999999, Math.floor(n))); }
+function plausibleTs51(v) { var n = Number(v); if (!isFinite(n)) return 0;
+  n = Math.floor(n);
+  return (n >= 1577836800000 && n < 4102444800000) ? n : 0; } /* 2020..2100 */
+function cleanPlus51(raw) {
+  var p = (raw && typeof raw === "object" && !Array.isArray(raw)) ? raw : {};
+  var hue = Number(p.profileHue);
+  var out = { active: p.active === true, cancelled: p.cancelled === true,
+    startedAt: plausibleTs51(p.startedAt), renewsAt: plausibleTs51(p.renewsAt),
+    lastGrantAt: plausibleTs51(p.lastGrantAt),
+    theme: PLUS_THEMES51.indexOf(p.theme) >= 0 ? p.theme : "violet",
+    profileHue: isFinite(hue) ? Math.max(0, Math.min(359, Math.floor(hue))) : 262 };
+  /* Active but the renew date is corrupt/missing: repair it to a
+     month from now instead of locking Plus saving forever. */
+  if (out.active && !out.renewsAt) out.renewsAt = Date.now() + 30 * 864e5;
+  return out;
+}
+function cleanSpendLog51(raw, cap) {
+  if (!Array.isArray(raw)) return [];
+  var out = [];
+  for (var i = 0; i < raw.length && out.length < (cap || 500); i++) {
+    var e = raw[i]; if (!e || typeof e !== "object") continue;
+    var price = Number(e.price);
+    out.push({ name: String(e.name || "Coins").slice(0, 120),
+      price: isFinite(price) ? Math.max(0, Math.min(1000000000, Math.floor(price))) : 0,
+      at: plausibleTs51(e.at) });
+  }
+  return out;
+}
+
 function plusState(p, uid) {
-  var plus = (p && p.lumibloxPlus && typeof p.lumibloxPlus === "object") ? p.lumibloxPlus : {};
-  var renewsAt = typeof plus.renewsAt === "number" ? plus.renewsAt : 0;
+  var plus = cleanPlus51(p && p.lumibloxPlus);
+  var renewsAt = plus.renewsAt;
   /* Owner pays for Plus too: a free owner record with no Plus
      charge in the spend log is not active (same rule as launcher). */
-  var paid = uid !== OWNER_UID || (Array.isArray(p && p.spendLog) &&
-    p.spendLog.some(function (e) { return e && /Lumiblox Plus/.test(String(e.name || "")); }));
+  var paid = uid !== OWNER_UID ||
+    cleanSpendLog51(p && p.spendLog).some(function (e) { return /Lumiblox Plus/.test(e.name); });
   return { active: paid && plus.active === true && renewsAt > Date.now(),
     renewsAt: renewsAt, cancelled: plus.cancelled === true,
-    theme: typeof plus.theme === "string" ? plus.theme : "violet" };
+    theme: plus.theme, profileHue: plus.profileHue };
 }
 function plusIcon() {
   return '<span class="plus-icon" role="img" aria-label="Lumiblox Plus" title="Lumiblox Plus">' +
@@ -67,7 +111,8 @@ function enc(v){
  if(v===null||v===undefined)return{nullValue:null};
  if(typeof v==="string")return{stringValue:v};
  if(typeof v==="boolean")return{booleanValue:v};
- if(typeof v==="number")return Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v};
+ if(typeof v==="number"){if(!isFinite(v))return{nullValue:null};
+  return Number.isInteger(v)?{integerValue:String(safeInt51(v))}:{doubleValue:v};}
  if(Array.isArray(v))return{arrayValue:{values:v.map(enc)}};
  var f={};Object.keys(v).forEach(function(k){f[k]=enc(v[k]);});return{mapValue:{fields:f}};
 }
@@ -75,6 +120,12 @@ function docUrl(coll){return "https://firestore.googleapis.com/v1/projects/"+PRO
 function getDoc(coll){return fetch(docUrl(coll),{headers:{Authorization:"Bearer "+STATE50.idToken}}).then(function(r){
  if(r.status===404)return{};return r.json().then(function(j){if(!r.ok)throw new Error("load "+r.status);return decDoc(j);});});}
 function patchDoc(coll,fields){
+ fields=Object.assign({},fields);
+ if(coll==="profiles"){
+  if("coins" in fields)fields.coins=cleanCoins51(fields.coins);
+  if("lumibloxPlus" in fields)fields.lumibloxPlus=cleanPlus51(fields.lumibloxPlus);
+  if("spendLog" in fields)fields.spendLog=cleanSpendLog51(fields.spendLog,500);
+ }
  var mask=Object.keys(fields).map(function(k){return "updateMask.fieldPaths="+encodeURIComponent(k);}).join("&");
  var body={fields:{}};Object.keys(fields).forEach(function(k){body.fields[k]=enc(fields[k]);});
  return fetch(docUrl(coll)+"?"+mask,{method:"PATCH",headers:{Authorization:"Bearer "+STATE50.idToken,"Content-Type":"application/json"},body:JSON.stringify(body)})
@@ -135,7 +186,7 @@ function render(profile, email, uid) {
   $("acct-name").innerHTML = esc(name) + (plus.active ? " " + plusIcon() : "");
   $("acct-email-show").textContent = email || "";
   $("acct-badges").textContent = uid === OWNER_UID ? "Owner" : "";
-  $("acct-coins").textContent = (typeof p.coins === "number" ? Math.floor(p.coins) : 0) + " Coins";
+  $("acct-coins").textContent = cleanCoins51(p.coins).toLocaleString("en-US") + " Coins";
   $("acct-friends").textContent = Array.isArray(p.friends) ? String(p.friends.length) : "0";
   var when = plus.renewsAt ? new Date(plus.renewsAt).toLocaleDateString() : "";
   $("acct-plus").innerHTML = plus.active
@@ -155,12 +206,12 @@ function render(profile, email, uid) {
         '</span><span><span class="acct-owned">OWNED</span> <button class="acct-remove" type="button" data-remove-game="'+esc(id)+'">Remove</button></span></div>';
     }).join("")
     : '<p class="acct-empty">No premium launcher games owned yet — free games are in the launcher Store.</p>';
-  var tx = Array.isArray(p.spendLog) ? p.spendLog.slice(0, 100) : [];
+  var tx = cleanSpendLog51(p.spendLog, 100);
   $("acct-tx").innerHTML = tx.length ? tx.map(function (t) {
-      var at = t && typeof t.at === "number" ? new Date(t.at).toLocaleString() : "";
-      return '<div class="acct-row"><span><b>' + esc((t && t.name) || "Coins") + "</b>" +
+      var at = t.at ? new Date(t.at).toLocaleString() : "";
+      return '<div class="acct-row"><span><b>' + esc(t.name) + "</b>" +
         (at ? "<small>" + esc(at) + "</small>" : "") + '</span>' +
-        '<span class="acct-price">-' + esc(Math.floor(Number(t && t.price) || 0)) + " Coins</span></div>";
+        '<span class="acct-price">-' + esc(t.price.toLocaleString("en-US")) + " Coins</span></div>";
     }).join("")
     : '<p class="acct-empty">No transactions yet — buying a launcher game or Lumiblox Plus will show up here.</p>';
   fillForms50(p,plus); $("acct-signin").hidden = true;
@@ -244,19 +295,19 @@ function fillForms50(p,plus){
  setVal("f-head",color(c.head,"#f5cd30"));setVal("f-torso",color(c.torso,"#0b7fd4"));
  setVal("f-arms",color(c.arms,"#f5cd30"));setVal("f-legs",color(c.legs,"#a4bd47"));
  setVal("f-profile-bg",color(p.profileBg78,"#7c5cff"));setVal("f-theme",p.theme70==="dark"?"dark":"light");
- var rawPlus=(p.lumibloxPlus&&typeof p.lumibloxPlus==="object")?p.lumibloxPlus:{};
- setVal("f-plus-theme",rawPlus.theme||"violet");setVal("f-profile-hue",typeof rawPlus.profileHue==="number"?rawPlus.profileHue:262);
+ var rawPlus=cleanPlus51(p.lumibloxPlus);
+ setVal("f-plus-theme",rawPlus.theme);setVal("f-profile-hue",rawPlus.profileHue);
  setVal("f-msg-from",p.msgFrom||"everyone");setVal("f-friend-req",p.friendReqFrom||"everyone");
  var np=(p.notifPrefs70&&typeof p.notifPrefs70==="object")?p.notifPrefs70:{};
  $("f-notif-friends").checked=np.friendRequests!==false;$("f-notif-trades").checked=np.tradeOffers!==false;$("f-notif-daily").checked=np.dailyReward!==false;
  var priv=STATE50.priv||{};
  setVal("f-first",priv.firstName||"");setVal("f-last",priv.lastName||"");
  setVal("f-recovery-email",priv.recoveryEmail||priv.recoveryEmail88||"");setVal("f-sec-q",priv.securityQuestion||"");
- var nameUntil=Math.max(p.usernameChangedAt88||0,priv.displayNameChangedAt||0);
+ var nameUntil=Math.max(plausibleTs51(p.usernameChangedAt88),plausibleTs51(priv.displayNameChangedAt));
  $("username-cooldown").textContent=nameUntil&&nameUntil+14*864e5>Date.now()?
   "Username changes are once every 2 weeks — next change "+new Date(nameUntil+14*864e5).toLocaleDateString()+".":
   "Username changes are once every 2 weeks. Letters, numbers, spaces and _ only.";
- var emailUntil=priv.emailChangedAt?addMonths(priv.emailChangedAt,3):0;
+ var emailUntil=plausibleTs51(priv.emailChangedAt)?addMonths(plausibleTs51(priv.emailChangedAt),3):0;
  $("email-cooldown").textContent=emailUntil&&emailUntil>Date.now()?
   "Email changes are once every 3 months — next change "+new Date(emailUntil).toLocaleDateString()+".":
   "Email changes are once every 3 months and need confirmation from the new address.";
@@ -288,17 +339,18 @@ function fillForms50(p,plus){
 }
 function reload50(){return refreshSession().then(loadAccount);}
 function plusChange50(action){
- var p=STATE50.profile||{},coins=typeof p.coins==="number"?Math.floor(p.coins):0;
- var raw=(p.lumibloxPlus&&typeof p.lumibloxPlus==="object")?Object.assign({},p.lumibloxPlus):{};
+ var p=STATE50.profile||{},coins=cleanCoins51(p.coins);
+ var raw=cleanPlus51(p.lumibloxPlus); /* never copy the raw stored map back */
  var fields={},now=Date.now();
  if(action==="sub"){
   if(coins<1000){msg("msg-plus","You need 1,000 Coins for Plus — you have "+coins+". Earn Coins by playing.",true);return;}
-  raw.active=true;raw.cancelled=false;raw.renewsAt=now+30*864e5;raw.theme=raw.theme||"violet";
-  var log=Array.isArray(p.spendLog)?p.spendLog.slice():[];
+  raw.active=true;raw.cancelled=false;raw.startedAt=now;raw.lastGrantAt=now;raw.renewsAt=now+30*864e5;
+  var log=cleanSpendLog51(p.spendLog,499);
   log.unshift({name:"Lumiblox Plus (1 month)",price:1000,at:now});
-  fields={coins:coins-1000+100,lumibloxPlus:raw,spendLog:log.slice(0,500)};
- }else if(action==="cancel"){raw.cancelled=true;fields={lumibloxPlus:raw};}
- else{raw.cancelled=false;raw.active=true;fields={lumibloxPlus:raw};}
+  fields={coins:cleanCoins51(coins-1000+100),lumibloxPlus:raw,spendLog:log};
+ }else if(action==="cancel"){raw.cancelled=true;fields={coins:coins,lumibloxPlus:raw,spendLog:cleanSpendLog51(p.spendLog,500)};}
+ else{raw.cancelled=false;raw.active=true;if(!raw.renewsAt||raw.renewsAt<=now)raw.renewsAt=now+30*864e5;
+  fields={coins:coins,lumibloxPlus:raw,spendLog:cleanSpendLog51(p.spendLog,500)};}
  msg("msg-plus","Saving…");
  patchDoc("profiles",fields).then(reload50).then(function(){
   msg("msg-plus",action==="sub"?"✅ Plus is on — 1,000 Coins charged, +100 monthly grant added.":
@@ -322,14 +374,16 @@ $("form-profile").addEventListener("submit",function(e){e.preventDefault();
   bio:$("f-bio").value.trim().slice(0,140),
   colors:{head:$("f-head").value,torso:$("f-torso").value,arms:$("f-arms").value,legs:$("f-legs").value},
   profileBg78:$("f-profile-bg").value,theme70:$("f-theme").value};
- var raw=(p.lumibloxPlus&&typeof p.lumibloxPlus==="object")?Object.assign({},p.lumibloxPlus):{};
- raw.theme=$("f-plus-theme").value;raw.profileHue=Number($("f-profile-hue").value);
+ var raw=cleanPlus51(p.lumibloxPlus);
+ raw.theme=PLUS_THEMES51.indexOf($("f-plus-theme").value)>=0?$("f-plus-theme").value:"violet";
+ var hue51=Number($("f-profile-hue").value);
+ raw.profileHue=isFinite(hue51)?Math.max(0,Math.min(359,Math.floor(hue51))):262;
  fields.lumibloxPlus=raw;
  var nameChange=name&&name!==p.username;
  var chain=Promise.resolve();
  if(nameChange){
   if(name.length<3||name.length>16||!/^[a-zA-Z0-9_ ]+$/.test(name)){msg("msg-profile","Username: 3–16 letters, numbers, spaces or _.",true);return;}
-  var until=Math.max(p.usernameChangedAt88||0,(STATE50.priv||{}).displayNameChangedAt||0);
+  var until=Math.max(plausibleTs51(p.usernameChangedAt88),plausibleTs51((STATE50.priv||{}).displayNameChangedAt));
   if(until&&until+14*864e5>Date.now()){msg("msg-profile","Username changes are once every 2 weeks — next change "+new Date(until+14*864e5).toLocaleDateString()+".",true);return;}
   chain=usernameTaken(name).then(function(taken){if(taken)throw new Error("That username is taken.");
    fields.username=name;fields.usernameChangedAt88=Date.now();});
@@ -340,8 +394,8 @@ $("form-profile").addEventListener("submit",function(e){e.preventDefault();
  .then(reload50).then(function(){msg("msg-profile","✅ Profile saved.");})
  .catch(function(err){msg("msg-profile","Could not save profile: "+err.message,true);});});
 $("form-privacy").addEventListener("submit",function(e){e.preventDefault();
- var p=STATE50.profile||{},np=Object.assign({},p.notifPrefs70||{});
- np.friendRequests=$("f-notif-friends").checked;np.tradeOffers=$("f-notif-trades").checked;np.dailyReward=$("f-notif-daily").checked;
+ var np={friendRequests:$("f-notif-friends").checked===true,
+  tradeOffers:$("f-notif-trades").checked===true,dailyReward:$("f-notif-daily").checked===true};
  patchDoc("profiles",{msgFrom:$("f-msg-from").value,friendReqFrom:$("f-friend-req").value,notifPrefs70:np})
  .then(reload50).then(function(){msg("msg-privacy","✅ Privacy saved.");})
  .catch(function(err){msg("msg-privacy","Could not save privacy: "+err.message,true);});});
@@ -367,7 +421,7 @@ $("form-recovery").addEventListener("submit",function(e){e.preventDefault();
  .catch(function(err){msg("msg-recovery","Could not save recovery details: "+err.message,true);});});
 $("form-email").addEventListener("submit",function(e){e.preventDefault();
  var newEmail=$("f-new-email").value.trim(),pass=$("f-email-pass").value,code=$("f-email-code").value;
- var until=(STATE50.priv||{}).emailChangedAt?addMonths(STATE50.priv.emailChangedAt,3):0;
+ var until=plausibleTs51((STATE50.priv||{}).emailChangedAt)?addMonths(plausibleTs51(STATE50.priv.emailChangedAt),3):0;
  if(until&&until>Date.now()){msg("msg-email","Email changes are once every 3 months — next change "+new Date(until).toLocaleDateString()+".",true);return;}
  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(newEmail)){msg("msg-email","That new email doesn't look right.",true);return;}
  msg("msg-email","Verifying it's you…");
@@ -453,5 +507,6 @@ if (session && session.refreshToken) {
   refreshSession().then(loadAccount).catch(function () { saveSession(null); showSignIn(); });
 }
 /* Test hook for the screenshot harness (renders given profile data). */
-window.__lumibloxAccountTest = { render: render, decDoc: decDoc, plusState: plusState, enc:enc, totpCode:totpCode, verifyTotp:verifyTotp, state:STATE50, setSession:function(x){session=x;} };
+window.__lumibloxAccountTest = { render: render, decDoc: decDoc, plusState: plusState, enc:enc, totpCode:totpCode, verifyTotp:verifyTotp, state:STATE50, setSession:function(x){session=x;},
+ cleanCoins:cleanCoins51, cleanPlus:cleanPlus51, cleanSpendLog:cleanSpendLog51, plusChange:plusChange50, patchDoc:patchDoc };
 })();
