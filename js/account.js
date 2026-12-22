@@ -1,4 +1,4 @@
-/* Lumiblox account page (v2.5.49). (c) Jeffery.
+/* Lumiblox account page (v2.5.50) — everything changeable. (c) Jeffery.
    Same Firebase account as Blox / Lumilox / the launcher
    (project blox-b273c) over the public Firebase REST APIs.
    The password is sent once to the sign-in service, cleared from
@@ -61,9 +61,67 @@ function plusIcon() {
     '<img src="assets/logo.svg" alt=""><b>+</b></span>';
 }
 function color(v, def) { return /^#[0-9a-fA-F]{3,8}$/.test(String(v || "")) ? v : def; }
+var STATE50={profile:null,priv:null,privLoaded:false,recovery:null,idToken:"",securityUnlocked:false,pendingSecret:""};
+function msg(id,text,bad){var e=$(id);if(!e)return;e.textContent=text||"";e.classList.toggle("bad",!!bad);}
+function enc(v){
+ if(v===null||v===undefined)return{nullValue:null};
+ if(typeof v==="string")return{stringValue:v};
+ if(typeof v==="boolean")return{booleanValue:v};
+ if(typeof v==="number")return Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v};
+ if(Array.isArray(v))return{arrayValue:{values:v.map(enc)}};
+ var f={};Object.keys(v).forEach(function(k){f[k]=enc(v[k]);});return{mapValue:{fields:f}};
+}
+function docUrl(coll){return "https://firestore.googleapis.com/v1/projects/"+PROJECT+"/databases/(default)/documents/"+coll+"/"+encodeURIComponent(session.uid);}
+function getDoc(coll){return fetch(docUrl(coll),{headers:{Authorization:"Bearer "+STATE50.idToken}}).then(function(r){
+ if(r.status===404)return{};return r.json().then(function(j){if(!r.ok)throw new Error("load "+r.status);return decDoc(j);});});}
+function patchDoc(coll,fields){
+ var mask=Object.keys(fields).map(function(k){return "updateMask.fieldPaths="+encodeURIComponent(k);}).join("&");
+ var body={fields:{}};Object.keys(fields).forEach(function(k){body.fields[k]=enc(fields[k]);});
+ return fetch(docUrl(coll)+"?"+mask,{method:"PATCH",headers:{Authorization:"Bearer "+STATE50.idToken,"Content-Type":"application/json"},body:JSON.stringify(body)})
+ .then(function(r){return r.json().catch(function(){return{};}).then(function(j){if(!r.ok)throw new Error((j.error&&j.error.message)||("save "+r.status));return j;});});
+}
+function deleteDoc(coll){return fetch(docUrl(coll),{method:"DELETE",headers:{Authorization:"Bearer "+STATE50.idToken}}).then(function(r){if(!r.ok&&r.status!==404)throw new Error("delete "+r.status);});}
+function addMonths(ts,n){var d=new Date(ts),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);var last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return d.getTime();}
+function totpOn(){return !!(STATE50.priv&&STATE50.priv.totpEnabled&&STATE50.priv.totpSecret);}
+var B32="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+function b32enc(bytes){var out="",bits=0,val=0;for(var i=0;i<bytes.length;i++){val=(val<<8)|bytes[i];bits+=8;while(bits>=5){out+=B32[(val>>>(bits-5))&31];bits-=5;}}if(bits>0)out+=B32[(val<<(5-bits))&31];return out;}
+function b32dec(secret){var clean=String(secret||"").toUpperCase().replace(/[\s\-=]/g,""),out=[],bits=0,val=0;
+ for(var i=0;i<clean.length;i++){var idx=B32.indexOf(clean[i]);if(idx<0)return null;val=(val<<5)|idx;bits+=5;if(bits>=8){out.push((val>>>(bits-8))&255);bits-=8;}}return new Uint8Array(out);}
+function totpCode(secret,timeMs){var key=b32dec(secret);if(!key||!key.length||!crypto.subtle)return Promise.resolve(null);
+ var counter=Math.floor(timeMs/30000),buf=new ArrayBuffer(8),dv=new DataView(buf);
+ dv.setUint32(0,Math.floor(counter/4294967296));dv.setUint32(4,counter>>>0);
+ return crypto.subtle.importKey("raw",key,{name:"HMAC",hash:"SHA-1"},false,["sign"]).then(function(k){return crypto.subtle.sign("HMAC",k,buf);})
+ .then(function(sig){var b=new Uint8Array(sig),o=b[19]&15;var n=((b[o]&127)<<24)|((b[o+1]&255)<<16)|((b[o+2]&255)<<8)|(b[o+3]&255);
+  return String(n%1000000).padStart(6,"0");}).catch(function(){return null;});}
+function verifyTotp(secret,code){code=String(code||"").replace(/\D/g,"");if(code.length!==6)return Promise.resolve(false);
+ var now=Date.now();return Promise.all([totpCode(secret,now-30000),totpCode(secret,now),totpCode(secret,now+30000)])
+ .then(function(codes){return codes.indexOf(code)>=0;});}
+function requireTotp(code){
+ if(!STATE50.privLoaded)return Promise.reject(new Error("Security settings have not loaded yet — refresh and try again."));
+ if(!totpOn())return Promise.resolve(true);
+ return verifyTotp(STATE50.priv.totpSecret,code).then(function(ok){
+  if(!ok)throw new Error("Enter a current 6-digit authenticator code — this change requires 2FA.");return true;});
+}
+function reauth(password){
+ if(!password)return Promise.reject(new Error("Enter your current password."));
+ return fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key="+API_KEY,{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({email:session.email,password:password,returnSecureToken:true})})
+ .then(function(r){return r.json().then(function(j){if(!r.ok||!j.idToken)throw new Error(authError((j.error&&j.error.message)||""));
+  STATE50.idToken=j.idToken;session.refreshToken=j.refreshToken||session.refreshToken;saveSession(session);return j;});});
+}
+function sha256Hex(text){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(text)).then(function(buf){
+ return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,"0");}).join("");});}
+function usernameTaken(name){
+ return fetch("https://firestore.googleapis.com/v1/projects/"+PROJECT+"/databases/(default)/documents:runQuery",{method:"POST",
+  headers:{Authorization:"Bearer "+STATE50.idToken,"Content-Type":"application/json"},
+  body:JSON.stringify({structuredQuery:{from:[{collectionId:"profiles"}],where:{fieldFilter:{field:{fieldPath:"username"},op:"EQUAL",value:{stringValue:name}}},limit:1}})})
+ .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error("username check failed");
+  return Array.isArray(j)&&j.some(function(x){return x.document&&!/profiles\//.test("")&&x.document.name.split("/").pop()!==session.uid;});});});
+}
+
 
 function render(profile, email, uid) {
-  var p = profile || {};
+  var p = profile || {}; STATE50.profile=p;
   var name = typeof p.username === "string" && p.username ? p.username : "Blox player";
   var plus = plusState(p, uid);
   var c = (p.colors && typeof p.colors === "object") ? p.colors : {};
@@ -94,7 +152,7 @@ function render(profile, email, uid) {
       var g = GAMES[id] || [id, 0];
       return '<div class="acct-row"><span><b>' + esc(g[0]) + "</b>" +
         (g[1] ? "<small>Premium · " + g[1] + " Coins</small>" : "<small>Free</small>") +
-        '</span><span class="acct-owned">OWNED</span></div>';
+        '</span><span><span class="acct-owned">OWNED</span> <button class="acct-remove" type="button" data-remove-game="'+esc(id)+'">Remove</button></span></div>';
     }).join("")
     : '<p class="acct-empty">No premium launcher games owned yet — free games are in the launcher Store.</p>';
   var tx = Array.isArray(p.spendLog) ? p.spendLog.slice(0, 100) : [];
@@ -105,7 +163,7 @@ function render(profile, email, uid) {
         '<span class="acct-price">-' + esc(Math.floor(Number(t && t.price) || 0)) + " Coins</span></div>";
     }).join("")
     : '<p class="acct-empty">No transactions yet — buying a launcher game or Lumiblox Plus will show up here.</p>';
-  $("acct-signin").hidden = true;
+  fillForms50(p,plus); $("acct-signin").hidden = true;
   $("acct-main").hidden = false;
 }
 function showSignIn() { $("acct-main").hidden = true; $("acct-signin").hidden = false; }
@@ -124,8 +182,12 @@ function fetchProfile(uid, idToken) {
     .then(decDoc);
 }
 function loadAccount(idToken) {
+  STATE50.idToken=idToken;
   return fetchProfile(session.uid, idToken).then(function (profile) {
-    showErr("acct-err2", ""); render(profile, session.email, session.uid);
+    return Promise.all([
+      getDoc("accountPrivate98").then(function(d){STATE50.priv=d||{};STATE50.privLoaded=true;}).catch(function(){STATE50.priv=null;STATE50.privLoaded=false;}),
+      getDoc("recovery90").then(function(d){STATE50.recovery=d||{};}).catch(function(){STATE50.recovery=null;})
+    ]).then(function(){ showErr("acct-err2", ""); render(profile, session.email, session.uid); });
   });
 }
 function refreshSession() {
@@ -174,10 +236,222 @@ $("acct-refresh").addEventListener("click", function () {
     showErr("acct-err", "Your saved sign-in expired — sign in again."); });
 });
 
+/* ---- v2.5.50 editable account ---- */
+function setVal(id,v){var e=$(id);if(e)e.value=v==null?"":v;}
+function fillForms50(p,plus){
+ var c=(p.colors&&typeof p.colors==="object")?p.colors:{};
+ setVal("f-username",p.username||"");setVal("f-bio",p.bio||"");
+ setVal("f-head",color(c.head,"#f5cd30"));setVal("f-torso",color(c.torso,"#0b7fd4"));
+ setVal("f-arms",color(c.arms,"#f5cd30"));setVal("f-legs",color(c.legs,"#a4bd47"));
+ setVal("f-profile-bg",color(p.profileBg78,"#7c5cff"));setVal("f-theme",p.theme70==="dark"?"dark":"light");
+ var rawPlus=(p.lumibloxPlus&&typeof p.lumibloxPlus==="object")?p.lumibloxPlus:{};
+ setVal("f-plus-theme",rawPlus.theme||"violet");setVal("f-profile-hue",typeof rawPlus.profileHue==="number"?rawPlus.profileHue:262);
+ setVal("f-msg-from",p.msgFrom||"everyone");setVal("f-friend-req",p.friendReqFrom||"everyone");
+ var np=(p.notifPrefs70&&typeof p.notifPrefs70==="object")?p.notifPrefs70:{};
+ $("f-notif-friends").checked=np.friendRequests!==false;$("f-notif-trades").checked=np.tradeOffers!==false;$("f-notif-daily").checked=np.dailyReward!==false;
+ var priv=STATE50.priv||{};
+ setVal("f-first",priv.firstName||"");setVal("f-last",priv.lastName||"");
+ setVal("f-recovery-email",priv.recoveryEmail||priv.recoveryEmail88||"");setVal("f-sec-q",priv.securityQuestion||"");
+ var nameUntil=Math.max(p.usernameChangedAt88||0,priv.displayNameChangedAt||0);
+ $("username-cooldown").textContent=nameUntil&&nameUntil+14*864e5>Date.now()?
+  "Username changes are once every 2 weeks — next change "+new Date(nameUntil+14*864e5).toLocaleDateString()+".":
+  "Username changes are once every 2 weeks. Letters, numbers, spaces and _ only.";
+ var emailUntil=priv.emailChangedAt?addMonths(priv.emailChangedAt,3):0;
+ $("email-cooldown").textContent=emailUntil&&emailUntil>Date.now()?
+  "Email changes are once every 3 months — next change "+new Date(emailUntil).toLocaleDateString()+".":
+  "Email changes are once every 3 months and need confirmation from the new address.";
+ /* Plus actions */
+ var pa=$("plus-actions");
+ if(plus.active&&!plus.cancelled)pa.innerHTML='<button class="acct-ghost" id="btn-plus-cancel" type="button">Cancel Plus</button>';
+ else if(plus.active&&plus.cancelled)pa.innerHTML='<button class="bigbtn acct-submit" id="btn-plus-restart" type="button">Restart Plus</button>';
+ else pa.innerHTML='<button class="bigbtn acct-submit" id="btn-plus-sub" type="button">Get Plus — 1,000 Coins/month</button>';
+ var sub=$("btn-plus-sub"),can=$("btn-plus-cancel"),re=$("btn-plus-restart");
+ if(sub)sub.onclick=function(){plusChange50("sub");};
+ if(can)can.onclick=function(){if(confirm("Cancel Lumiblox Plus? It stays active until the month ends."))plusChange50("cancel");};
+ if(re)re.onclick=function(){plusChange50("restart");};
+ /* Security gate: access to 2FA settings requires 2FA when enabled */
+ var on=totpOn();
+ $("security-status").textContent=!STATE50.privLoaded?"Couldn't load security settings — refresh before changing email, password or 2FA.":
+  on?"✅ 2FA is ON. Email/password changes and 2FA settings require a current authenticator code.":
+     "2FA is off. Turn it on below to protect email, password and 2FA settings with an authenticator code.";
+ $("security-lock").hidden=!(on&&!STATE50.securityUnlocked);
+ $("security-body").hidden=!!(on&&!STATE50.securityUnlocked);
+ document.querySelectorAll(".totp-field").forEach(function(e){e.hidden=!on;});
+ $("totp-manage").innerHTML=on?'<p class="acct-plus-on">✅ 2FA is ON</p>':
+  '<p class="acct-plus-off">2FA is off</p><button class="bigbtn acct-submit" id="btn-totp-start" type="button">Set up 2FA</button>';
+ var start=$("btn-totp-start");if(start)start.onclick=startTotp50;
+ $("btn-totp-disable").hidden=!on;
+ var hashes=STATE50.recovery&&Array.isArray(STATE50.recovery.hashes)?STATE50.recovery.hashes:[];
+ var activeCodes=hashes.filter(function(h){return h&&!h.usedAt;}).length;
+ $("codes-status").textContent=activeCodes?activeCodes+" recovery code(s) active. Regenerating cancels the old ones.":
+  "No recovery codes yet. Regenerate to make 8 one-time codes.";
+}
+function reload50(){return refreshSession().then(loadAccount);}
+function plusChange50(action){
+ var p=STATE50.profile||{},coins=typeof p.coins==="number"?Math.floor(p.coins):0;
+ var raw=(p.lumibloxPlus&&typeof p.lumibloxPlus==="object")?Object.assign({},p.lumibloxPlus):{};
+ var fields={},now=Date.now();
+ if(action==="sub"){
+  if(coins<1000){msg("msg-plus","You need 1,000 Coins for Plus — you have "+coins+". Earn Coins by playing.",true);return;}
+  raw.active=true;raw.cancelled=false;raw.renewsAt=now+30*864e5;raw.theme=raw.theme||"violet";
+  var log=Array.isArray(p.spendLog)?p.spendLog.slice():[];
+  log.unshift({name:"Lumiblox Plus (1 month)",price:1000,at:now});
+  fields={coins:coins-1000+100,lumibloxPlus:raw,spendLog:log.slice(0,500)};
+ }else if(action==="cancel"){raw.cancelled=true;fields={lumibloxPlus:raw};}
+ else{raw.cancelled=false;raw.active=true;fields={lumibloxPlus:raw};}
+ msg("msg-plus","Saving…");
+ patchDoc("profiles",fields).then(reload50).then(function(){
+  msg("msg-plus",action==="sub"?"✅ Plus is on — 1,000 Coins charged, +100 monthly grant added.":
+   action==="cancel"?"Plus cancelled — it stays active until the month ends.":"✅ Plus restarted.");})
+ .catch(function(e){msg("msg-plus","Could not save Plus: "+e.message,true);});
+}
+function startTotp50(){
+ var bytes=new Uint8Array(20);crypto.getRandomValues(bytes);
+ STATE50.pendingSecret=b32enc(bytes);
+ $("totp-key").textContent=STATE50.pendingSecret;
+ $("totp-uri").textContent="otpauth://totp/Lumiblox:"+encodeURIComponent(session.email||"account")+"?secret="+STATE50.pendingSecret+"&issuer=Lumiblox";
+ $("totp-enroll").hidden=false;
+}
+$("form-unlock").addEventListener("submit",function(e){e.preventDefault();
+ requireTotp($("f-unlock-code").value).then(function(){
+  STATE50.securityUnlocked=true;$("f-unlock-code").value="";msg("msg-unlock","");
+  render(STATE50.profile,session.email,session.uid);
+ }).catch(function(err){msg("msg-unlock",err.message,true);});});
+$("form-profile").addEventListener("submit",function(e){e.preventDefault();
+ var p=STATE50.profile||{},name=$("f-username").value.trim(),fields={
+  bio:$("f-bio").value.trim().slice(0,140),
+  colors:{head:$("f-head").value,torso:$("f-torso").value,arms:$("f-arms").value,legs:$("f-legs").value},
+  profileBg78:$("f-profile-bg").value,theme70:$("f-theme").value};
+ var raw=(p.lumibloxPlus&&typeof p.lumibloxPlus==="object")?Object.assign({},p.lumibloxPlus):{};
+ raw.theme=$("f-plus-theme").value;raw.profileHue=Number($("f-profile-hue").value);
+ fields.lumibloxPlus=raw;
+ var nameChange=name&&name!==p.username;
+ var chain=Promise.resolve();
+ if(nameChange){
+  if(name.length<3||name.length>16||!/^[a-zA-Z0-9_ ]+$/.test(name)){msg("msg-profile","Username: 3–16 letters, numbers, spaces or _.",true);return;}
+  var until=Math.max(p.usernameChangedAt88||0,(STATE50.priv||{}).displayNameChangedAt||0);
+  if(until&&until+14*864e5>Date.now()){msg("msg-profile","Username changes are once every 2 weeks — next change "+new Date(until+14*864e5).toLocaleDateString()+".",true);return;}
+  chain=usernameTaken(name).then(function(taken){if(taken)throw new Error("That username is taken.");
+   fields.username=name;fields.usernameChangedAt88=Date.now();});
+ }
+ msg("msg-profile","Saving…");
+ chain.then(function(){return patchDoc("profiles",fields);})
+ .then(function(){if(nameChange)return patchDoc("accountPrivate98",{displayNameChangedAt:fields.usernameChangedAt88,username:name}).catch(function(){});})
+ .then(reload50).then(function(){msg("msg-profile","✅ Profile saved.");})
+ .catch(function(err){msg("msg-profile","Could not save profile: "+err.message,true);});});
+$("form-privacy").addEventListener("submit",function(e){e.preventDefault();
+ var p=STATE50.profile||{},np=Object.assign({},p.notifPrefs70||{});
+ np.friendRequests=$("f-notif-friends").checked;np.tradeOffers=$("f-notif-trades").checked;np.dailyReward=$("f-notif-daily").checked;
+ patchDoc("profiles",{msgFrom:$("f-msg-from").value,friendReqFrom:$("f-friend-req").value,notifPrefs70:np})
+ .then(reload50).then(function(){msg("msg-privacy","✅ Privacy saved.");})
+ .catch(function(err){msg("msg-privacy","Could not save privacy: "+err.message,true);});});
+$("acct-library").addEventListener("click",function(e){
+ var b=e.target.closest("[data-remove-game]");if(!b)return;var id=b.getAttribute("data-remove-game");
+ if(!confirm("Remove "+((GAMES[id]||[id])[0])+" from your owned library? No Coins are refunded."))return;
+ var owned=(STATE50.profile.ownedLauncherGames||[]).filter(function(x){return x!==id;});
+ patchDoc("profiles",{ownedLauncherGames:owned}).then(reload50)
+ .then(function(){msg("msg-library","Removed from your library.");})
+ .catch(function(err){msg("msg-library","Could not remove: "+err.message,true);});});
+$("form-recovery").addEventListener("submit",function(e){e.preventDefault();
+ var first=$("f-first").value.trim(),last=$("f-last").value.trim(),rec=$("f-recovery-email").value.trim(),
+ q=$("f-sec-q").value.trim(),a=$("f-sec-a").value;
+ if((first&&!last)||(!first&&last)){msg("msg-recovery","Put both first and last name.",true);return;}
+ if(rec&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(rec)){msg("msg-recovery","That recovery email doesn't look right.",true);return;}
+ if(a.trim()&&!q){msg("msg-recovery","Write the security question too.",true);return;}
+ var fields={firstName:first,lastName:last,recoveryEmail:rec,recoveryEmail88:rec,securityQuestion:q,username:(STATE50.profile||{}).username||""};
+ var chain=a.trim()?sha256Hex(session.uid+":"+a.trim().toLowerCase().replace(/\s+/g," ")).then(function(h){fields.securityAnswerHash="v1:"+h;}):Promise.resolve();
+ if(!q)fields.securityAnswerHash="";
+ msg("msg-recovery","Saving…");
+ chain.then(function(){return patchDoc("accountPrivate98",fields);}).then(reload50)
+ .then(function(){$("f-sec-a").value="";msg("msg-recovery","✅ Recovery details saved. Your answer is stored scrambled.");})
+ .catch(function(err){msg("msg-recovery","Could not save recovery details: "+err.message,true);});});
+$("form-email").addEventListener("submit",function(e){e.preventDefault();
+ var newEmail=$("f-new-email").value.trim(),pass=$("f-email-pass").value,code=$("f-email-code").value;
+ var until=(STATE50.priv||{}).emailChangedAt?addMonths(STATE50.priv.emailChangedAt,3):0;
+ if(until&&until>Date.now()){msg("msg-email","Email changes are once every 3 months — next change "+new Date(until).toLocaleDateString()+".",true);return;}
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(newEmail)){msg("msg-email","That new email doesn't look right.",true);return;}
+ msg("msg-email","Verifying it's you…");
+ requireTotp(code).then(function(){return reauth(pass);}).then(function(){
+  return fetch("https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key="+API_KEY,{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({requestType:"VERIFY_AND_CHANGE_EMAIL",idToken:STATE50.idToken,newEmail:newEmail})});
+ }).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(authError((j.error&&j.error.message)||"Email change failed."));});})
+ .then(function(){return patchDoc("accountPrivate98",{emailChangedAt:Date.now(),username:(STATE50.profile||{}).username||""}).catch(function(){});})
+ .then(function(){$("f-email-pass").value="";$("f-email-code").value="";
+  msg("msg-email","✅ Confirmation sent to "+newEmail+" — open it to finish. Your old email signs you in until then.");return reload50();})
+ .catch(function(err){$("f-email-pass").value="";msg("msg-email",err.message,true);});});
+$("form-password").addEventListener("submit",function(e){e.preventDefault();
+ var cur=$("f-cur-pass").value,nw=$("f-new-pass").value,nw2=$("f-new-pass2").value,code=$("f-pass-code").value;
+ if(nw.length<6){msg("msg-password","New password needs at least 6 characters.",true);return;}
+ if(nw!==nw2){msg("msg-password","New passwords don't match.",true);return;}
+ msg("msg-password","Verifying it's you…");
+ requireTotp(code).then(function(){return reauth(cur);}).then(function(){
+  return fetch("https://identitytoolkit.googleapis.com/v1/accounts:update?key="+API_KEY,{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({idToken:STATE50.idToken,password:nw,returnSecureToken:true})});
+ }).then(function(r){return r.json().then(function(j){if(!r.ok||!j.idToken)throw new Error(authError((j.error&&j.error.message)||"Password change failed."));
+  STATE50.idToken=j.idToken;session.refreshToken=j.refreshToken||session.refreshToken;saveSession(session);});})
+ .then(function(){$("f-cur-pass").value="";$("f-new-pass").value="";$("f-new-pass2").value="";$("f-pass-code").value="";
+  msg("msg-password","✅ Password changed. Use the new password next time you sign in.");})
+ .catch(function(err){$("f-cur-pass").value="";msg("msg-password",err.message,true);});});
+$("form-totp-confirm").addEventListener("submit",function(e){e.preventDefault();
+ var pass=$("f-enroll-pass").value,code=$("f-enroll-code").value;
+ if(!STATE50.pendingSecret){msg("msg-totp","Start 2FA setup first.",true);return;}
+ /* Accessing/changing 2FA settings requires current code (the new one here) + password */
+ verifyTotp(STATE50.pendingSecret,code).then(function(ok){
+  if(!ok)throw new Error("That code doesn't match — check your authenticator app. 2FA is NOT on yet.");
+  return reauth(pass);})
+ .then(function(){return patchDoc("accountPrivate98",{totpSecret:STATE50.pendingSecret,totpEnabled:true,username:(STATE50.profile||{}).username||""});})
+ .then(function(){STATE50.pendingSecret="";$("totp-key").textContent="";$("totp-uri").textContent="";$("totp-enroll").hidden=true;
+  $("f-enroll-pass").value="";$("f-enroll-code").value="";STATE50.securityUnlocked=true;return reload50();})
+ .then(function(){msg("msg-totp","✅ 2FA is ON. Now regenerate recovery codes and save them somewhere safe.");})
+ .catch(function(err){$("f-enroll-pass").value="";msg("msg-totp",err.message,true);});});
+$("btn-totp-disable").addEventListener("click",function(){
+ var pass=$("f-totp-pass").value,code=$("f-totp-code").value;
+ if(!confirm("Turn off 2FA? Email, password and 2FA settings will no longer ask for an authenticator code."))return;
+ requireTotp(code).then(function(){return reauth(pass);})
+ .then(function(){return patchDoc("accountPrivate98",{totpEnabled:false,totpSecret:"",username:(STATE50.profile||{}).username||""});})
+ .then(function(){$("f-totp-pass").value="";$("f-totp-code").value="";STATE50.securityUnlocked=false;return reload50();})
+ .then(function(){msg("msg-totp","2FA is off.");})
+ .catch(function(err){$("f-totp-pass").value="";msg("msg-totp",err.message,true);});});
+$("btn-codes").addEventListener("click",function(){
+ var pass=$("f-totp-pass").value,code=$("f-totp-code").value;
+ if(!confirm("Regenerate recovery codes? Old codes stop working right away."))return;
+ var alpha="0123456789ABCDEFGHJKMNPQRSTVWXYZ",codes=[],entries=[];
+ requireTotp(code).then(function(){return reauth(pass);}).then(function(){
+  var chain=Promise.resolve();
+  for(var i=0;i<8;i++){var a=new Uint8Array(10);crypto.getRandomValues(a);
+   codes.push(Array.from(a).map(function(b){return alpha[b&31];}).join(""));}
+  codes.forEach(function(c){chain=chain.then(function(){
+   var saltBytes=new Uint8Array(16);crypto.getRandomValues(saltBytes);
+   var salt=Array.from(saltBytes).map(function(b){return b.toString(16).padStart(2,"0");}).join("");
+   return sha256Hex(salt+":"+c+":"+session.uid).then(function(hash){entries.push({salt:salt,hash:hash,usedAt:0});});});});
+  return chain;})
+ .then(function(){return patchDoc("recovery90",{hashes:entries,createdAt:Date.now(),codeCount:entries.length});})
+ .then(function(){$("f-totp-pass").value="";$("f-totp-code").value="";
+  var list=$("codes-list");list.hidden=false;
+  list.textContent=codes.map(function(c){return c.slice(0,5)+"-"+c.slice(5);}).join("\n");
+  msg("msg-totp","✅ New recovery codes made — save them now, they are shown only once.");codes=[];return reload50();})
+ .catch(function(err){$("f-totp-pass").value="";codes=[];msg("msg-totp",err.message,true);});});
+$("form-delete").addEventListener("submit",function(e){e.preventDefault();
+ var pass=$("f-delete-pass").value,code=$("f-delete-code").value;
+ if($("f-delete-confirm").value.trim()!=="DELETE"){msg("msg-delete","Type DELETE to confirm.",true);return;}
+ if(!confirm("Delete your account forever? This cannot be undone."))return;
+ msg("msg-delete","Verifying it's you…");
+ requireTotp(code).then(function(){return reauth(pass);})
+ .then(function(){return Promise.all([
+   patchDoc("profiles",{deactivated:true}).catch(function(){}),
+   deleteDoc("accountPrivate98").catch(function(){}),
+   deleteDoc("recovery90").catch(function(){})]);})
+ .then(function(){return fetch("https://identitytoolkit.googleapis.com/v1/accounts:delete?key="+API_KEY,{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({idToken:STATE50.idToken})});})
+ .then(function(r){return r.json().catch(function(){return{};}).then(function(j){
+  if(!r.ok)throw new Error(authError((j.error&&j.error.message)||"Delete failed."));});})
+ .then(function(){saveSession(null);showSignIn();showErr("acct-err","Your account has been deleted.");})
+ .catch(function(err){$("f-delete-pass").value="";msg("msg-delete",err.message,true);});});
+
 /* Returning visit: refresh the saved session, else show sign-in. */
 if (session && session.refreshToken) {
   refreshSession().then(loadAccount).catch(function () { saveSession(null); showSignIn(); });
 }
 /* Test hook for the screenshot harness (renders given profile data). */
-window.__lumibloxAccountTest = { render: render, decDoc: decDoc, plusState: plusState };
+window.__lumibloxAccountTest = { render: render, decDoc: decDoc, plusState: plusState, enc:enc, totpCode:totpCode, verifyTotp:verifyTotp, state:STATE50, setSession:function(x){session=x;} };
 })();
