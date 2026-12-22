@@ -1,4 +1,4 @@
-/* Lumiblox account page (v2.5.49). (c) Jeffery. */
+/* Lumiblox account page (v2.5.51). (c) Jeffery. */
 .acct-wrap{max-width:920px;margin:0 auto}
 .acct-card{background:#1c1c21;border:1px solid #2a2a30;border-radius:16px;padding:24px;margin:20px 0}
 .acct-card h2{margin:0 0 14px;font-size:20px}
@@ -61,3 +61,32 @@
 #security-lock{background:#241d3d;border:1px solid #7c5cff;border-radius:12px;padding:18px}
 #totp-key{font-size:19px;letter-spacing:2px;word-break:break-all;background:#101014;padding:10px 14px;border-radius:8px;display:inline-block}
 #codes-list{background:#101014;border:1px solid #34343e;border-radius:10px;padding:16px;font-size:18px;line-height:1.7;white-space:pre-wrap}
+
+/* v2.5.51 organized account page: sticky section nav, grouped
+   sections, two columns on wide screens, stacked on phones. */
+.acct-wrap{max-width:1080px}
+.acct-nav{position:sticky;top:64px;z-index:8;display:flex;gap:6px;overflow-x:auto;
+ background:#141419f2;border:1px solid #2a2a30;border-radius:14px;padding:8px;margin:0 0 4px;
+ scrollbar-width:thin}
+.acct-nav a{flex:none;color:#cfcfd6;text-decoration:none;font-weight:800;font-size:14px;
+ padding:8px 13px;border-radius:999px;border:1px solid transparent}
+.acct-nav a:hover,.acct-nav a:focus-visible{color:#fff;background:#26262e;border-color:#34343e}
+.acct-nav a[href="#danger"]{color:#ffb3c0}
+.acct-group{font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:#9a9aa5;
+ margin:30px 2px 0}
+.acct-eyebrow{margin:0 0 6px;font-size:12px;font-weight:900;letter-spacing:.1em;
+ text-transform:uppercase;color:#a78bfa}
+.acct-eyebrow-danger{color:#ff8fa3}
+.acct-cols{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.acct-cols>.acct-card{margin:20px 0 0;min-width:0}
+#overview,#edit-profile,#privacy,#plus-manage,#library,#transactions,#recovery,#security,#danger{scroll-margin-top:138px}
+.acct-card h2{line-height:1.25}
+@media(max-width:860px){.acct-cols{grid-template-columns:1fr}.acct-cols>.acct-card{margin-top:16px}
+ .acct-group{margin-top:24px}}
+@media(max-width:640px){.acct-nav{top:64px;border-radius:12px;padding:6px}
+ .acct-nav a{padding:7px 10px;font-size:13px}.acct-card{padding:18px}
+ #overview,#edit-profile,#privacy,#plus-manage,#library,#transactions,#recovery,#security,#danger{scroll-margin-top:126px}}
+.acct-big{font-size:clamp(28px,3.4vw,38px);overflow-wrap:anywhere}
+.acct-nav{scrollbar-width:none}.acct-nav::-webkit-scrollbar{display:none}
+@media(max-width:640px){.topbar{gap:10px;padding:0 12px}.mainnav{overflow-x:auto;white-space:nowrap;min-width:0;scrollbar-width:none}
+ .mainnav::-webkit-scrollbar{display:none}.brand,.topright{flex:none}}
